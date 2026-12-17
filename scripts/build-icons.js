@@ -8,7 +8,8 @@ const names = {
   plus:'plus', minus:'minus', x:'x', trash:'trash-2', edit:'pencil', check:'check', chevronRight:'chevron-right', chevronLeft:'chevron-left',
   alert:'triangle-alert', clock:'clock', cash:'banknote', phone:'smartphone', card:'credit-card', bank:'landmark', printer:'printer',
   trending:'trending-up', wallet:'wallet', packagePlus:'package-plus', menu:'menu', key:'key-round', history:'history', download:'download',
-  ban:'ban', undo:'undo-2', tag:'tag', shield:'shield-check', eye:'eye', filter:'filter', calendar:'calendar', layers:'layers', ham:'ham', milk:'milk', list:'list'
+  ban:'ban', undo:'undo-2', tag:'tag', shield:'shield-check', eye:'eye', filter:'filter', calendar:'calendar', layers:'layers', ham:'ham', milk:'milk', list:'list',
+  camera:'camera', image:'image', sparkles:'sparkles', thermo:'thermometer-snowflake', truck:'truck', zap:'zap', lock:'lock', arrowRight:'arrow-right', star:'star', activity:'activity'
 };
 const out = {};
 for (const [k, file] of Object.entries(names)) {

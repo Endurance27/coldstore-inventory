@@ -1,5 +1,5 @@
 // Inventory (SRS §9-10): stock levels, receive stock, adjustments with reasons, stock movement log.
-import { state, api, html, icon, mount, $, on, toast, openModal, bindForm, fmtMoney, fmtQty, fmtQtyUnit, fmtDateTime, catIcon, stockPill, isDecimalUnit, todayISO, shiftISO, downloadCSV, lineTotal } from '../core.js';
+import { state, api, html, icon, mount, $, on, toast, openModal, bindForm, fmtMoney, fmtQty, fmtQtyUnit, fmtDateTime, catIcon, thumb, stockPill, isDecimalUnit, todayISO, shiftISO, downloadCSV, lineTotal } from '../core.js';
 import { refreshLowCount } from '../app.js';
 
 let products = [];
@@ -64,7 +64,7 @@ function drawLevelTable(root) {
   mount($('#inv-table', root), rows.length ? html`<table class="t"><thead><tr><th>Product</th><th class="r">Current stock</th><th class="hide-sm" style="width:140px">Level</th><th class="r hide-sm">Minimum</th><th>Status</th><th></th></tr></thead><tbody>
     ${rows.map((p) => {
       const pct = p.minimum_stock > 0 ? Math.min(100, (p.quantity / (p.minimum_stock * 3)) * 100) : (p.quantity > 0 ? 100 : 0);
-      return html`<tr><td><div class="prod">${catIcon(p.category)}<div><div style="font-weight:600">${p.product_name}</div><div class="muted" style="font-size:12.5px">${p.sku} · ${fmtMoney(p.selling_price)}/${p.unit}</div></div></div></td>
+      return html`<tr><td><div class="prod">${thumb(p)}<div><div style="font-weight:600">${p.product_name}</div><div class="muted" style="font-size:12.5px">${p.sku} · ${fmtMoney(p.selling_price)}/${p.unit}</div></div></div></td>
         <td class="r num" style="font-weight:600">${fmtQtyUnit(p.quantity, p.unit)}</td>
         <td class="hide-sm"><div class="bar-track ${p.stock_status}"><i style="width:${pct}%"></i></div></td>
         <td class="r num hide-sm muted">${fmtQtyUnit(p.minimum_stock, p.unit)}</td>

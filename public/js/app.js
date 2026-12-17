@@ -39,15 +39,40 @@ function showLogin(message) {
   if (cleanup) { cleanup(); cleanup = null; }
   document.querySelectorAll('.overlay').forEach((o) => o.remove());
   document.title = 'Sign in · CISMS';
-  mount(app, html`<div class="login-wrap"><form class="card login" id="login-form" autocomplete="on">
-    <div class="logo">${icon('snowflake')}</div>
-    <h1>Welcome back</h1><p class="sub">Sign in to the Cold Store Inventory &amp; Sales system.</p>
-    ${message ? html`<div class="form-error">${icon('alert', 'sm')}<span>${message}</span></div>` : html`<div class="form-error hidden"></div>`}
-    <label class="field"><span>Username</span><input class="input" name="username" autocomplete="username" required autofocus autocapitalize="none"></label>
-    <label class="field"><span>Password</span><input class="input" name="password" type="password" autocomplete="current-password" required></label>
-    <button class="btn primary block lg" type="submit" style="margin-top:6px">Sign in</button>
-    <div class="demo-hint"><strong>Demo accounts</strong><br>Administrator: <code>admin</code> / <code>admin123</code><br>Cashier: <code>ama</code> / <code>cashier123</code></div>
-  </form></div>`);
+  const biz = state.settings?.business_name || 'Cold Store';
+  mount(app, html`<div class="login-split">
+    <section class="login-hero" aria-hidden="true">
+      <div class="lh-brand"><span class="logo">${icon('snowflake')}</span><span>CISMS<small>Cold Store Inventory &amp; Sales</small></span></div>
+      <div class="lh-copy">
+        <span class="lh-tag">${icon('sparkles', 'sm')} Fresh. Frozen. Fully tracked.</span>
+        <h2>Run your cold store<br>with <em>ice-cold</em> precision.</h2>
+        <p>Sell faster at the counter, see stock levels the moment they change, and know exactly what you earned today.</p>
+      </div>
+      <img class="lh-art" src="/img/coldroom.svg" alt="">
+      <ul class="lh-feats">
+        <li><span>${icon('basket')}</span><div><b>Quick checkout</b>Tap, weigh, charge</div></li>
+        <li><span>${icon('thermo')}</span><div><b>Live stock</b>Low-stock alerts</div></li>
+        <li><span>${icon('chart')}</span><div><b>Clear reports</b>Daily to monthly</div></li>
+      </ul>
+    </section>
+    <section class="login-side">
+      <form class="login" id="login-form" autocomplete="on">
+        <div class="login-mobile-brand"><span class="logo">${icon('snowflake')}</span><b>CISMS</b></div>
+        <h1>Welcome back 👋</h1><p class="sub">Sign in to continue to ${biz}.</p>
+        ${message ? html`<div class="form-error">${icon('alert', 'sm')}<span>${message}</span></div>` : html`<div class="form-error hidden"></div>`}
+        <label class="field"><span>Username</span><div class="input-icon">${icon('user')}<input class="input" name="username" autocomplete="username" required autofocus autocapitalize="none" placeholder="Enter your username"></div></label>
+        <label class="field"><span>Password</span><div class="input-icon">${icon('lock')}<input class="input" name="password" id="login-pw" type="password" autocomplete="current-password" required placeholder="Enter your password">
+          <button type="button" class="pw-eye" id="pw-eye" aria-label="Show password">${icon('eye')}</button></div></label>
+        <button class="btn primary block lg login-btn" type="submit">Sign in ${icon('arrowRight')}</button>
+        <div class="demo-hint"><div class="dh-title">${icon('key', 'sm')} Demo accounts <span class="muted">· tap to fill</span></div>
+          <div class="dh-row"><button type="button" class="dh-acct" data-u="admin" data-p="admin123"><span class="avatar">A</span><span><b>Administrator</b><small>admin / admin123</small></span></button>
+          <button type="button" class="dh-acct" data-u="ama" data-p="cashier123"><span class="avatar teal">C</span><span><b>Cashier</b><small>ama / cashier123</small></span></button></div></div>
+        <p class="login-foot">${icon('shield', 'sm')} Secured session · auto sign-out when idle</p>
+      </form>
+    </section>
+  </div>`);
+  $('#pw-eye').onclick = () => { const i = $('#login-pw'); i.type = i.type === 'password' ? 'text' : 'password'; };
+  on($('.demo-hint'), 'click', '.dh-acct', (e, b) => { $('[name=username]').value = b.dataset.u; $('#login-pw').value = b.dataset.p; $('.login-btn').focus(); });
   const form = $('#login-form');
   if (message) { const e = $('.form-error', form); e.classList.remove('hidden'); }
   bindForm(form, async (v) => {

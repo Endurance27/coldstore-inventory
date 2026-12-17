@@ -79,15 +79,36 @@ export const lineTotal = (qty, price) => Math.round(Math.round(qty * 1000) * Mat
 // ---------- categories → icon + colour ----------
 export function catStyle(category) {
   const c = String(category || '').toLowerCase();
-  if (/chicken|poultry|turkey|gizzard|duck/.test(c)) return { cls: 'cat-chicken', ico: 'drumstick' };
-  if (/beef|cow|meat/.test(c) && !/goat|pork/.test(c)) return { cls: 'cat-beef', ico: 'beef' };
-  if (/sea|fish|tuna|tilapia|prawn|shrimp/.test(c)) return { cls: 'cat-seafood', ico: /prawn|shrimp/.test(c) ? 'shrimp' : 'fish' };
-  if (/pork|pig|sausage|bacon/.test(c)) return { cls: 'cat-pork', ico: 'ham' };
-  if (/goat|mutton|lamb|sheep/.test(c)) return { cls: 'cat-goat', ico: 'beef' };
-  if (/dairy|milk|ice/.test(c)) return { cls: 'cat-other', ico: 'milk' };
-  return { cls: 'cat-other', ico: 'box' };
+  if (/chicken|poultry|turkey|gizzard|duck/.test(c)) return { cls: 'cat-chicken', ico: 'drumstick', slug: 'chicken' };
+  if (/beef|cow|meat/.test(c) && !/goat|pork/.test(c)) return { cls: 'cat-beef', ico: 'beef', slug: 'beef' };
+  if (/sea|fish|tuna|tilapia|prawn|shrimp/.test(c)) return { cls: 'cat-seafood', ico: /prawn|shrimp/.test(c) ? 'shrimp' : 'fish', slug: 'seafood' };
+  if (/pork|pig|sausage|bacon/.test(c)) return { cls: 'cat-pork', ico: 'ham', slug: 'pork' };
+  if (/goat|mutton|lamb|sheep/.test(c)) return { cls: 'cat-goat', ico: 'beef', slug: 'goat' };
+  if (/dairy|milk|ice/.test(c)) return { cls: 'cat-other', ico: 'milk', slug: 'other' };
+  return { cls: 'cat-other', ico: 'box', slug: 'other' };
 }
 export const catIcon = (category) => { const s = catStyle(category); return html`<span class="cat-ico ${s.cls}">${icon(s.ico)}</span>`; };
+/** Category artwork used when a product has no photo of its own. */
+export const catImage = (category) => `/img/cat/${catStyle(category).slug}.svg`;
+// Built-in artwork matched on the product name (first match wins); falls back to the category picture.
+const ART = [
+  [/turkey.*tail|\btail\b/, 'tail'], [/turkey.*wing|\bwing/, 'wings'], [/turkey/, 'turkey'], [/whole.*(chicken|bird)|\bbroiler|\bhen\b/, 'whole-chicken'],
+  [/breast/, 'breast'], [/thigh/, 'thigh'], [/gizzard|heart/, 'gizzard'], [/drum|leg quarter|chicken leg/, '/img/cat/chicken.svg'],
+  [/mince|minced|ground/, 'mince'], [/pork.*rib|rib.*pork/, 'pork-ribs'], [/\bribs?\b/, 'ribs'], [/chunk|cube|stew|diced/, 'chunks'], [/cow ?leg|shank|hock|trotter/, 'leg'],
+  [/tripe|towel/, 'tripe'], [/liver|kidney/, 'liver'], [/corned|tin|can\b/, 'corned'], [/steak/, '/img/cat/beef.svg'],
+  [/tuna/, 'tuna'], [/salmon/, 'salmon'], [/prawn|shrimp|lobster/, 'prawn'], [/herring|sardine|anchov/, 'herring'], [/fillet/, 'fillet'],
+  [/mackerel|titus|carton|box/, 'carton'], [/chop/, 'chops'], [/sausage|hot ?dog|bacon/, '/img/cat/pork.svg'], [/mutton|lamb/, 'mutton'],
+];
+export function productArt(p) {
+  const n = String(p.product_name || '').toLowerCase();
+  const hit = ART.find(([re]) => re.test(n));
+  if (!hit) return catImage(p.category);
+  return hit[1].startsWith('/') ? hit[1] : `/img/p/${hit[1]}.svg`;
+}
+/** URL of a product's picture: its uploaded photo, or built-in artwork. */
+export const productImage = (p) => (p.image_v ? `/api/products/${p.product_id}/image?v=${p.image_v}` : productArt(p));
+/** Small rounded picture of a product (tables, cart, lists). */
+export const thumb = (p, cls = '') => html`<img class="thumb ${cls}" src="${productImage(p)}" alt="" loading="lazy" decoding="async">`;
 export const stockPill = (p) => (p.status === 'inactive' ? html`<span class="pill grey">Inactive</span>`
   : p.stock_status === 'out' ? html`<span class="pill out">Out of stock</span>`
   : p.stock_status === 'low' ? html`<span class="pill low">Low stock</span>` : html`<span class="pill ok">In stock</span>`);

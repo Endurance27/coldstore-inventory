@@ -236,6 +236,23 @@ test('BR-010: deactivated users are signed out and cannot log in', async () => {
   assert.equal((await admin('PUT', `/users/${me}`, { status: 'inactive' })).status, 400, 'cannot deactivate yourself');
 });
 
+test('product photos: admin uploads, anyone signed in views, bad files refused', async () => {
+  const png = 'data:image/png;base64,' + Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex').toString('base64');
+  const id = chicken.product_id;
+  const cashier = client();
+  await cashier('POST', '/auth/login', { username: 'ama', password: 'amas-secret' });
+  assert.equal((await cashier('PUT', `/products/${id}/image`, { data: png })).status, 403);
+  assert.equal((await admin('PUT', `/products/${id}/image`, { data: 'data:image/png;base64,' + Buffer.from('<svg>').toString('base64') })).status, 400);
+  assert.equal((await admin('PUT', `/products/${id}/image`, { data: 'data:image/svg+xml;base64,AAAA' })).status, 400);
+  const r = await admin('PUT', `/products/${id}/image`, { data: png });
+  assert.equal(r.status, 200);
+  assert.ok(r.body.image_v >= 1);
+  const list = await cashier('GET', '/products');
+  assert.ok(list.body.find((p) => p.product_id === id).image_v >= 1);
+  assert.ok(!('image' in list.body[0]), 'photo bytes are not sent in lists');
+  assert.equal((await admin('DELETE', `/products/${id}/image`)).body.image_v, 0);
+});
+
 test('§26.6: sessions expire after the configured inactivity period', async () => {
   const c = client();
   await admin('PUT', '/settings', { inactivity_minutes: 1 });

@@ -1,5 +1,5 @@
 // Point of Sale (SRS §12-18): search, cart, stock & payment validation, change, receipt.
-import { state, api, html, icon, mount, $, $$, on, toast, openModal, fmtMoney, fmtQty, unitLabel, fmtQtyUnit, isDecimalUnit, catIcon, catStyle, lineTotal, esc } from '../core.js';
+import { state, api, html, icon, mount, $, $$, on, toast, openModal, fmtMoney, fmtQty, unitLabel, fmtQtyUnit, isDecimalUnit, catIcon, catStyle, catImage, productImage, thumb, lineTotal, esc } from '../core.js';
 import { showReceipt } from './receipt.js';
 import { refreshLowCount } from '../app.js';
 
@@ -66,8 +66,8 @@ function visible() {
 function renderChips(root) {
   const cats = new Map();
   products.forEach((p) => cats.set(p.category, (cats.get(p.category) || 0) + 1));
-  mount($('#pos-chips', root), html`<button class="chip ${!filter.category ? 'active' : ''}" data-cat="">${icon('grid')} All <span class="count">${products.length}</span></button>
-    ${[...cats].map(([c, n]) => { const s = catStyle(c); return html`<button class="chip ${filter.category === c ? 'active' : ''}" data-cat="${c}"><span style="color:${filter.category === c ? 'inherit' : ''}" class="${filter.category === c ? '' : s.cls.replace('cat-', 'tc-')}">${icon(s.ico)}</span> ${c} <span class="count">${n}</span></button>`; })}`);
+  mount($('#pos-chips', root), html`<button class="chip ${!filter.category ? 'active' : ''}" data-cat=""><span class="chip-ico">${icon('grid')}</span> All <span class="count">${products.length}</span></button>
+    ${[...cats].map(([c, n]) => html`<button class="chip ${filter.category === c ? 'active' : ''}" data-cat="${c}"><img class="chip-img" src="${catImage(c)}" alt=""> ${c} <span class="count">${n}</span></button>`)}`);
 }
 
 function inCartQty(id) { const l = state.cart.find((x) => x.product_id === id); return l ? l.quantity : 0; }
@@ -83,11 +83,11 @@ function renderGrid(root) {
     const q = inCartQty(p.product_id);
     const out = p.quantity <= 0;
     return html`<button class="p-card ${q ? 'in-cart' : ''} ${out ? 'disabled' : ''}" data-pid="${p.product_id}" ${out ? 'aria-disabled="true"' : ''}>
-      ${catIcon(p.category)}
-      ${q ? html`<span class="qty-badge num">${fmtQty(q)}</span>` : ''}
-      <span class="name">${p.product_name}</span>
-      <span class="price num">${fmtMoney(p.selling_price)} <small>/${p.unit}</small></span>
-      <span class="stock num ${out ? 'out' : p.stock_status === 'low' ? 'low' : ''}">${out ? 'Out of stock' : html`${fmtQtyUnit(p.quantity, p.unit)} left${p.stock_status === 'low' ? ' · low' : ''}`}</span>
+      <span class="p-img"><img src="${productImage(p)}" alt="" loading="lazy" decoding="async">
+        <span class="p-stock num ${out ? 'out' : p.stock_status === 'low' ? 'low' : ''}">${out ? 'Sold out' : html`${fmtQtyUnit(p.quantity, p.unit)}${p.stock_status === 'low' ? ' · low' : ''}`}</span>
+        ${q ? html`<span class="qty-badge num">${fmtQty(q)} in cart</span>` : ''}</span>
+      <span class="p-body"><span class="name">${p.product_name}</span>
+        <span class="p-foot"><span class="price num">${fmtMoney(p.selling_price)}<small>/${p.unit}</small></span><span class="p-add" aria-hidden="true">${icon(out ? 'ban' : 'plus')}</span></span></span>
     </button>`;
   })}`);
 }
@@ -125,7 +125,7 @@ function cartTotals() {
 function renderCart(root) {
   const cart = $('#cart', root);
   const { total, errors, count } = cartTotals();
-  mount(cart, html`<div class="cart-head"><div class="row"><h2>Current sale</h2>
+  mount(cart, html`<div class="cart-head"><div class="row"><h2>${icon('basket')} Current sale</h2>
       <div style="display:flex;gap:4px">${count ? html`<button class="btn ghost sm" data-clear>${icon('trash', 'sm')} Clear</button>` : ''}
       <button class="icon-btn" data-close-cart style="display:none" aria-label="Close cart">${icon('x')}</button></div></div></div>
     <div class="cart-items">${count ? state.cart.map((l) => {
@@ -133,7 +133,7 @@ function renderCart(root) {
       if (!p) return '';
       const err = lineError(l, p);
       return html`<div class="cart-line" data-line="${p.product_id}">
-        ${catIcon(p.category)}
+        ${thumb(p)}
         <div><div class="nm">${p.product_name}</div><div class="unitp num">${fmtMoney(p.selling_price)} / ${p.unit}</div></div>
         <div class="sub num">${fmtMoney(lineTotal(l.quantity, p.selling_price))}</div>
         <div class="qty-row"><div class="stepper">

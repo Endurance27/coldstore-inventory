@@ -66,8 +66,20 @@ public/
   js/app.js     shell, routing, auto-logout
   js/core.js    API client, safe HTML templating, formatting, dialogs
   js/views/     pos, dashboard, products, inventory, sales, reports, staff, settings, receipt
+  img/          login/dashboard illustration, category art (cat/) and product art (p/)
 test/api.test.js
 ```
+
+## Product pictures
+
+Every product shows a picture on the POS, in the cart, and in the product, inventory and report tables.
+
+- **Built-in artwork:** products without a photo get an illustration matched on their name (wings, mince, prawns, salmon and so on). If no name matches, they get their category's picture.
+- **Your own photos:** administrators can upload a photo in **Products → Edit → Upload photo**.
+  - Accepted formats are PNG, JPEG and WebP.
+  - The browser shrinks the photo to 640 px before uploading, and the server rejects anything over 600 KB.
+  - Photos are stored in the database. Staff see them only when signed in.
+- **On Vercel:** uploaded photos are lost whenever the demo database resets.
 
 ## How the SRS is covered
 

@@ -18,6 +18,7 @@ function productOut(p) {
     product_id: p.product_id, sku: p.sku, product_name: p.product_name, category: p.category, unit: p.unit,
     selling_price: money(p.selling_price), quantity: qty(p.quantity), minimum_stock: qty(p.minimum_stock),
     status: p.status, stock_status: status, created_at: p.created_at, updated_at: p.updated_at,
+    image_v: p.image_v ? Number(p.image_v) : 0,
   };
 }
 function saleOut(s) {
@@ -34,12 +35,15 @@ function cleanStr(v, { max = 100, required = false, field = 'Value' } = {}) {
   if (s.length > max) throw new AppError(400, `${field} must be at most ${max} characters.`);
   return s;
 }
+const PCOLS = 'product_id, sku, product_name, category, unit, selling_price, quantity, minimum_stock, status, created_at, updated_at, image_v';
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 
 function createApp(db, { secureCookies = false } = {}) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '200kb' }));
+  const smallJson = express.json({ limit: '200kb' });
+  const imageJson = express.json({ limit: '1mb' });
+  app.use((req, res, next) => (/^\/api\/products\/\d+\/image$/.test(req.path) ? imageJson : smallJson)(req, res, next));
 
   // security headers
   app.use((req, res, next) => {
@@ -200,11 +204,11 @@ function createApp(db, { secureCookies = false } = {}) {
     if (!showAll) where.push("status = 'active'");
     if (req.query.q) { where.push('(product_name LIKE ? OR sku LIKE ?)'); const q = `%${String(req.query.q).slice(0, 60)}%`; args.push(q, q); }
     if (req.query.category) { where.push('category = ?'); args.push(String(req.query.category)); }
-    const rows = db.prepare(`SELECT * FROM products ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY product_id`).all(...args);
+    const rows = db.prepare(`SELECT ${PCOLS} FROM products ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY product_id`).all(...args);
     res.json(rows.map(productOut));
   });
   app.get('/api/products/:id', (req, res) => {
-    const p = db.prepare('SELECT * FROM products WHERE product_id = ?').get(Number(req.params.id));
+    const p = db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(Number(req.params.id));
     if (!p || (p.status !== 'active' && req.user.role !== 'admin')) throw new AppError(404, 'Product not found.');
     res.json(productOut(p));
   });
@@ -246,12 +250,12 @@ function createApp(db, { secureCookies = false } = {}) {
       return lastInsertRowid;
     });
     audit(req.user.user_id, 'product_created', { product_id: Number(id), name: d.product_name });
-    res.status(201).json(productOut(db.prepare('SELECT * FROM products WHERE product_id = ?').get(id)));
+    res.status(201).json(productOut(db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id)));
   });
 
   app.put('/api/products/:id', adminOnly, (req, res) => {
     const id = Number(req.params.id);
-    const p = db.prepare('SELECT * FROM products WHERE product_id = ?').get(id);
+    const p = db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id);
     if (!p) throw new AppError(404, 'Product not found.');
     if ('quantity' in (req.body || {})) throw new AppError(400, 'Use Inventory → Adjust stock to change quantities (a reason is required).');
     const d = readProductBody(req.body || {}, p);
@@ -270,13 +274,13 @@ function createApp(db, { secureCookies = false } = {}) {
       if (status !== p.status) audit(req.user.user_id, status === 'active' ? 'product_activated' : 'product_deactivated', { product_id: id, name: d.product_name });
     });
     audit(req.user.user_id, 'product_updated', { product_id: id, name: d.product_name });
-    res.json(productOut(db.prepare('SELECT * FROM products WHERE product_id = ?').get(id)));
+    res.json(productOut(db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id)));
   });
 
   // Delete only if the product has never been sold; otherwise it must be deactivated to keep history intact.
   app.delete('/api/products/:id', adminOnly, (req, res) => {
     const id = Number(req.params.id);
-    const p = db.prepare('SELECT * FROM products WHERE product_id = ?').get(id);
+    const p = db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id);
     if (!p) throw new AppError(404, 'Product not found.');
     if (db.prepare('SELECT 1 FROM sale_items WHERE product_id = ? LIMIT 1').get(id)) {
       throw new AppError(400, 'This product has sales history, so it cannot be deleted. Deactivate it instead.');
@@ -290,6 +294,40 @@ function createApp(db, { secureCookies = false } = {}) {
     res.json({ ok: true });
   });
 
+  // ---------- product photos ----------
+  const IMAGE_TYPES = { 'image/png': 1, 'image/jpeg': 1, 'image/webp': 1 };
+  app.get('/api/products/:id/image', (req, res) => {
+    const r = db.prepare('SELECT image, image_type FROM products WHERE product_id = ?').get(Number(req.params.id));
+    if (!r || !r.image) throw new AppError(404, 'No photo.');
+    res.set({ 'Content-Type': r.image_type, 'Cache-Control': 'private, max-age=31536000, immutable' });
+    res.end(Buffer.from(r.image));
+  });
+  app.put('/api/products/:id/image', adminOnly, (req, res) => {
+    const id = Number(req.params.id);
+    const p = db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id);
+    if (!p) throw new AppError(404, 'Product not found.');
+    const m = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body?.data || ''));
+    if (!m || !IMAGE_TYPES[m[1]]) throw new AppError(400, 'Upload a PNG, JPEG or WebP photo.');
+    const buf = Buffer.from(m[2], 'base64');
+    if (buf.length > 600 * 1024) throw new AppError(400, 'Photo is too large (max 600 KB).');
+    // Check magic bytes so the stored file really is the declared image type.
+    const ok = (m[1] === 'image/png' && buf.subarray(0, 4).toString('hex') === '89504e47')
+      || (m[1] === 'image/jpeg' && buf.subarray(0, 3).toString('hex') === 'ffd8ff')
+      || (m[1] === 'image/webp' && buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP');
+    if (!ok) throw new AppError(400, 'That file is not a valid image.');
+    db.prepare('UPDATE products SET image = ?, image_type = ?, image_v = image_v + 1, updated_at = ? WHERE product_id = ?').run(buf, m[1], new Date().toISOString(), id);
+    audit(req.user.user_id, 'product_photo_changed', { product_id: id, name: p.product_name });
+    res.json(productOut(db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id)));
+  });
+  app.delete('/api/products/:id/image', adminOnly, (req, res) => {
+    const id = Number(req.params.id);
+    const p = db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id);
+    if (!p) throw new AppError(404, 'Product not found.');
+    db.prepare('UPDATE products SET image = NULL, image_type = NULL, image_v = 0, updated_at = ? WHERE product_id = ?').run(new Date().toISOString(), id);
+    audit(req.user.user_id, 'product_photo_removed', { product_id: id, name: p.product_name });
+    res.json(productOut(db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id)));
+  });
+
   app.get('/api/products/:id/price-history', adminOnly, (req, res) => {
     res.json(db.prepare(`SELECT h.*, u.name AS user_name FROM price_history h LEFT JOIN users u ON u.user_id = h.user_id WHERE product_id = ? ORDER BY h.id DESC`)
       .all(Number(req.params.id)).map((h) => ({ ...h, old_price: h.old_price == null ? null : money(h.old_price), new_price: money(h.new_price) })));
@@ -300,7 +338,7 @@ function createApp(db, { secureCookies = false } = {}) {
     const id = Number(req.params.id);
     const r = S.adjustStock(db, { productId: id, userId: req.user.user_id, type: req.body.type, quantity: req.body.quantity, reason: req.body.reason });
     audit(req.user.user_id, 'stock_adjusted', { product_id: id, type: req.body.type, delta: qty(r.delta), reason: req.body.reason || null });
-    res.json(productOut(db.prepare('SELECT * FROM products WHERE product_id = ?').get(id)));
+    res.json(productOut(db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id)));
   });
 
   app.get('/api/stock/movements', adminOnly, (req, res) => {
@@ -379,13 +417,13 @@ function createApp(db, { secureCookies = false } = {}) {
     const t = daySum(d); const y = daySum(shiftDate(d, -1));
     const week = [];
     for (let i = 6; i >= 0; i--) { const dd = shiftDate(d, -i); const r = daySum(dd); week.push({ date: dd, total: money(r.t), transactions: r.n }); }
-    const products = db.prepare("SELECT * FROM products WHERE status='active'").all();
+    const products = db.prepare(`SELECT ${PCOLS} FROM products WHERE status='active'`).all();
     const low = products.filter((p) => p.quantity <= p.minimum_stock).sort((a, b) => a.quantity / (a.minimum_stock || 1) - b.quantity / (b.minimum_stock || 1));
     const byUnit = {};
     let stockValue = 0;
     for (const p of products) { byUnit[p.unit] = (byUnit[p.unit] || 0) + p.quantity; stockValue += lineSubtotal(p.quantity, p.selling_price); }
     const allTime = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(total_amount),0) t FROM sales WHERE status='completed'").get();
-    const top = db.prepare(`SELECT i.product_name, i.unit, SUM(i.quantity) q, SUM(i.subtotal) t FROM sale_items i JOIN sales s ON s.sale_id=i.sale_id
+    const top = db.prepare(`SELECT i.product_id, i.product_name, i.unit, p.category, p.image_v, SUM(i.quantity) q, SUM(i.subtotal) t FROM sale_items i JOIN sales s ON s.sale_id=i.sale_id LEFT JOIN products p ON p.product_id=i.product_id
       WHERE s.status='completed' AND s.sale_date = ? GROUP BY i.product_id ORDER BY t DESC LIMIT 5`).all(d);
     const recent = db.prepare(`SELECT s.*, u.name cashier_name FROM sales s JOIN users u ON u.user_id=s.cashier_id ORDER BY sale_id DESC LIMIT 6`).all();
     res.json({
@@ -431,14 +469,14 @@ function createApp(db, { secureCookies = false } = {}) {
   });
   app.get('/api/reports/products', adminOnly, (req, res) => {
     const { from, to } = range(req);
-    const rows = db.prepare(`SELECT p.product_id, p.sku, p.product_name, p.category, p.unit, COALESCE(SUM(i.quantity),0) quantity, COALESCE(SUM(i.subtotal),0) total,
+    const rows = db.prepare(`SELECT p.product_id, p.sku, p.product_name, p.category, p.unit, p.image_v, COALESCE(SUM(i.quantity),0) quantity, COALESCE(SUM(i.subtotal),0) total,
         COUNT(DISTINCT i.sale_id) transactions
       FROM products p LEFT JOIN sale_items i ON i.product_id = p.product_id AND i.sale_id IN (SELECT sale_id FROM sales WHERE status='completed' AND sale_date BETWEEN ? AND ?)
       GROUP BY p.product_id ORDER BY total DESC, p.product_name`).all(from, to);
     res.json({ from, to, rows: rows.map((r) => ({ ...r, quantity: qty(r.quantity), total: money(r.total) })) });
   });
   app.get('/api/reports/inventory', adminOnly, (req, res) => {
-    const rows = db.prepare('SELECT * FROM products ORDER BY category, product_name').all();
+    const rows = db.prepare(`SELECT ${PCOLS} FROM products ORDER BY category, product_name`).all();
     res.json({ rows: rows.map((p) => ({ ...productOut(p), stock_value: money(lineSubtotal(p.quantity, p.selling_price)) })) });
   });
   app.get('/api/reports/stock-movement', adminOnly, (req, res) => {

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0e7ff"/><stop offset="1" stop-color="#818cf8"/></linearGradient></defs>
+<rect width="480" height="360" fill="url(#bg)"/><circle cx="240" cy="176" r="132" fill="#fff" opacity=".33"/>
+<g fill="#fff" opacity=".55"><circle cx="60" cy="58" r="4"/><circle cx="418" cy="72" r="3"/><circle cx="398" cy="300" r="5"/><circle cx="84" cy="296" r="3"/></g>
+<g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"><path d="M410 36v24M398 48h24M402 40l16 16M418 40l-16 16"/><path d="M52 226v18M43 235h18"/></g>
+<ellipse cx="240" cy="314" rx="140" ry="13" fill="#312e81" opacity=".18"/><defs><linearGradient id="cn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#94a3b8"/></linearGradient><linearGradient id="lb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dc2626"/><stop offset="1" stop-color="#991b1b"/></linearGradient></defs>
+<path d="M150 120h180l20 150H130z" fill="url(#cn)"/><path d="M146 150h188l10 90H136z" fill="url(#lb)"/>
+<rect x="140" y="108" width="200" height="22" rx="8" fill="#cbd5e1"/><circle cx="330" cy="104" r="12" fill="none" stroke="#94a3b8" stroke-width="6"/>
+<text x="240" y="204" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="30" fill="#fff">CORNED</text>
+<text x="240" y="230" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="18" fill="#fecaca">BEEF</text></svg>

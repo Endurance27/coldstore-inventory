@@ -1,5 +1,5 @@
 // Administrator dashboard (SRS §22).
-import { state, api, html, icon, mount, $, on, fmtMoney, fmtQtyUnit, fmtDate, fmtTime, catIcon } from '../core.js';
+import { state, api, html, icon, mount, $, on, fmtMoney, fmtQtyUnit, fmtDate, fmtTime, catIcon, thumb } from '../core.js';
 import { showReceipt } from './receipt.js';
 
 function greeting() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
@@ -20,28 +20,34 @@ export async function render(root) {
   const stockText = Object.entries(d.stock_by_unit).map(([u, q]) => fmtQtyUnit(q, u));
 
   mount(root, html`<div class="page">
-    <div class="page-head">
-      <div><h1>${greeting()}, ${first}</h1><div class="sub">${fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
-      <div class="page-actions"><a class="btn" href="#/inventory/receive">${icon('packagePlus')} Receive stock</a><a class="btn primary" href="#/sell">${icon('basket')} Start a sale</a></div>
-    </div>
+    <section class="hero">
+      <div class="hero-txt">
+        <div class="hero-date">${icon('calendar', 'sm')} ${fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+        <h1>${greeting()}, ${first} 👋</h1>
+        <p>${d.transactions_today ? html`You've made <b>${d.transactions_today}</b> sale${d.transactions_today === 1 ? '' : 's'} worth <b class="num">${fmtMoney(d.sales_today)}</b> today.` : 'No sales yet today. Time to open the till!'}
+          ${d.low_stock.length ? html` <b>${d.low_stock.length}</b> product${d.low_stock.length === 1 ? ' needs' : 's need'} restocking.` : ' All stock levels look healthy.'}</p>
+        <div class="hero-actions"><a class="btn hero-primary lg" href="#/sell">${icon('basket', 'lg')} Start a sale</a><a class="btn hero-ghost lg" href="#/inventory/receive">${icon('truck', 'lg')} Receive stock</a></div>
+      </div>
+      <img class="hero-art" src="/img/coldroom.svg" alt="">
+    </section>
 
-    <div class="stats">
-      <div class="card stat"><div class="label">Sales today</div><span class="badge-ico tint-teal">${icon('cash')}</span>
+    <div class="stats four">
+      <div class="card stat s-teal"><span class="stat-ico">${icon('cash')}</span><div class="label">Sales today</div>
         <div class="value num">${fmtMoney(d.sales_today)}</div>
-        ${change == null ? html`<div class="foot">No sales yesterday</div>` : html`<div class="foot ${change >= 0 ? 'up' : 'down'}">${change >= 0 ? '▲' : '▼'} ${Math.abs(change)}% vs yesterday</div>`}</div>
-      <div class="card stat"><div class="label">Transactions</div><span class="badge-ico tint-violet">${icon('receipt')}</span>
+        ${change == null ? html`<div class="foot">No sales yesterday</div>` : html`<div class="foot ${change >= 0 ? 'up' : 'down'}">${icon(change >= 0 ? 'trending' : 'activity', 'sm')} ${change >= 0 ? '+' : '−'}${Math.abs(change)}% vs yesterday</div>`}</div>
+      <div class="card stat s-violet"><span class="stat-ico">${icon('receipt')}</span><div class="label">Transactions</div>
         <div class="value num">${d.transactions_today}</div><div class="foot">${d.transactions_yesterday} yesterday</div></div>
-      <div class="card stat"><div class="label">Average sale</div><span class="badge-ico tint-amber">${icon('wallet')}</span>
+      <div class="card stat s-amber"><span class="stat-ico">${icon('wallet')}</span><div class="label">Average sale</div>
         <div class="value num">${fmtMoney(d.average_sale_today)}</div><div class="foot">Per customer today</div></div>
-      <div class="card stat"><div class="label">Total sales value</div><span class="badge-ico tint-green">${icon('trending')}</span>
+      <div class="card stat s-green"><span class="stat-ico">${icon('trending')}</span><div class="label">Total sales value</div>
         <div class="value num">${fmtMoney(d.total_sales_value)}</div><div class="foot">${d.total_transactions} sales recorded</div></div>
     </div>
 
     <div class="stats">
-      <div class="card stat"><div class="label">Products</div><span class="badge-ico tint-teal">${icon('box')}</span>
+      <div class="card stat s-sky"><span class="stat-ico">${icon('box')}</span><div class="label">Products</div>
         <div class="value num">${d.total_products}</div><div class="foot">Active products for sale</div></div>
-      <div class="card stat"><div class="label">Total stock</div><span class="badge-ico tint-violet">${icon('boxes')}</span>
-        <div class="value num" style="font-size:22px">${stockText[0] || '0'}</div><div class="foot">${stockText.slice(1).join(' · ') || ' '} · worth ${fmtMoney(d.stock_value)}</div></div>
+      <div class="card stat s-rose"><span class="stat-ico">${icon('thermo')}</span><div class="label">Total stock in cold room</div>
+        <div class="value num" style="font-size:24px">${stockText[0] || '0'}</div><div class="foot">${stockText.slice(1).join(' · ') || ' '} · worth ${fmtMoney(d.stock_value)}</div></div>
     </div>
 
     <div class="split" style="margin-bottom:16px">
@@ -57,7 +63,7 @@ export async function render(root) {
       <div class="card">
         <div class="card-head"><div><h3>Needs attention</h3><div class="sub">${d.low_stock.length} low-stock product${d.low_stock.length === 1 ? '' : 's'}</div></div><a href="#/inventory" class="btn ghost sm">Inventory</a></div>
         ${d.low_stock.length ? html`<ul class="attn">${d.low_stock.slice(0, 6).map((p) => html`<li>
-            <span class="cat-ico ${p.stock_status === 'out' ? 'tint-red' : 'tint-amber'}">${icon(p.stock_status === 'out' ? 'ban' : 'alert')}</span>
+            ${thumb(p, 'lg')}
             <div class="grow"><div class="t1">${p.product_name}</div><div class="t2 num">${fmtQtyUnit(p.quantity, p.unit)} left · reorder at ${fmtQtyUnit(p.minimum_stock, p.unit)}</div></div>
             <span class="pill ${p.stock_status === 'out' ? 'out' : 'low'}">${p.stock_status === 'out' ? 'Out' : 'Low'}</span></li>`)}</ul>
           ${d.low_stock.length > 6 ? html`<div style="padding:0 20px 16px"><a href="#/inventory">View all ${d.low_stock.length} →</a></div>` : ''}`
@@ -76,7 +82,7 @@ export async function render(root) {
       </div>
       <div class="card">
         <div class="card-head"><div><h3>Top products today</h3></div></div>
-        ${d.top_products_today.length ? html`<ul class="list-plain" style="margin-top:6px">${d.top_products_today.map((t) => html`<li><span>${t.product_name} <span class="muted num">· ${fmtQtyUnit(t.q, t.unit)}</span></span><strong class="num">${fmtMoney(t.t)}</strong></li>`)}</ul>`
+        ${d.top_products_today.length ? html`<ul class="list-plain top-list" style="margin-top:6px">${d.top_products_today.map((t, i) => html`<li><span class="rank">${i + 1}</span>${thumb(t)}<span class="grow"><b>${t.product_name}</b><span class="muted num">${fmtQtyUnit(t.q, t.unit)} sold</span></span><strong class="num">${fmtMoney(t.t)}</strong></li>`)}</ul>`
         : html`<div class="empty">No sales today yet.</div>`}
       </div>
     </div>

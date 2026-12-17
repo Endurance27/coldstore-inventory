@@ -1,5 +1,5 @@
 // Basic reports (SRS §28): sales (daily/weekly/monthly, by cashier, by product), inventory, stock movement, product list.
-import { api, html, icon, mount, $, on, fmtMoney, fmtQty, fmtQtyUnit, fmtDate, fmtDateTime, todayISO, shiftISO, downloadCSV, catIcon, stockPill } from '../core.js';
+import { api, html, icon, mount, $, on, fmtMoney, fmtQty, fmtQtyUnit, fmtDate, fmtDateTime, todayISO, shiftISO, downloadCSV, catIcon, thumb, stockPill } from '../core.js';
 
 const TABS = { sales: 'Sales', cashiers: 'By cashier', products: 'By product', inventory: 'Inventory', movement: 'Stock movement', list: 'Product list' };
 const r = { tab: 'sales', group: 'daily', from: '', to: '', preset: '29' };
@@ -76,7 +76,7 @@ async function draw(root) {
     const total = d.rows.reduce((a, x) => a + x.total, 0);
     csv('sales-by-product', ['Code', 'Product', 'Category', 'Quantity sold', 'Unit', 'Transactions', 'Total', 'Share %'], d.rows.map((x) => [x.sku, x.product_name, x.category, x.quantity, x.unit, x.transactions, x.total.toFixed(2), total ? ((x.total / total) * 100).toFixed(1) : '0']));
     mount(body, html`${head('Sales by product', rangeText())}<div class="table-wrap"><table class="t"><thead><tr><th>Product</th><th class="r">Qty sold</th><th class="r hide-sm">Sales</th><th class="hide-sm" style="width:18%">Share</th><th class="r">Total</th></tr></thead><tbody>
-      ${d.rows.map((x) => html`<tr><td><div class="prod">${catIcon(x.category)}<div><b>${x.product_name}</b><div class="muted" style="font-size:12.5px">${x.category}</div></div></div></td>
+      ${d.rows.map((x) => html`<tr><td><div class="prod">${thumb(x)}<div><b>${x.product_name}</b><div class="muted" style="font-size:12.5px">${x.category}</div></div></div></td>
         <td class="r num">${fmtQtyUnit(x.quantity, x.unit)}</td><td class="r num hide-sm">${x.transactions}</td>
         <td class="hide-sm"><div class="bar-track"><i style="width:${total ? (x.total / total) * 100 : 0}%"></i></div></td><td class="r num" style="font-weight:600">${fmtMoney(x.total)}</td></tr>`)}
       </tbody><tfoot><tr><td>Total</td><td></td><td class="hide-sm"></td><td class="hide-sm"></td><td class="r num">${fmtMoney(total)}</td></tr></tfoot></table></div>`);

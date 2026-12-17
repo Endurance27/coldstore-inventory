@@ -1,5 +1,5 @@
 // Product management (SRS §7, §8, §11): add, edit, set price, deactivate/delete, price history.
-import { state, api, html, icon, mount, $, on, toast, openModal, bindForm, confirmDialog, fmtMoney, fmtQtyUnit, fmtDateTime, catIcon, stockPill, isDecimalUnit, downloadCSV } from '../core.js';
+import { state, api, html, icon, mount, $, on, toast, openModal, bindForm, confirmDialog, fmtMoney, fmtQtyUnit, fmtDateTime, catIcon, thumb, catImage, productImage, productArt, stockPill, isDecimalUnit, downloadCSV } from '../core.js';
 import { refreshLowCount } from '../app.js';
 
 let products = [];
@@ -43,7 +43,7 @@ function draw(root) {
   const list = filtered();
   mount($('#pr-table', root), list.length ? html`<table class="t"><thead><tr><th>Product</th><th class="hide-sm">Category</th><th class="r">Price</th><th class="r">In stock</th><th class="r hide-sm">Min. level</th><th>Status</th><th></th></tr></thead>
     <tbody>${list.map((p) => html`<tr>
-      <td><div class="prod">${catIcon(p.category)}<div><div style="font-weight:600">${p.product_name}</div><div class="muted num" style="font-size:12.5px">${p.sku} · per ${p.unit}</div></div></div></td>
+      <td><div class="prod">${thumb(p)}<div><div style="font-weight:600">${p.product_name}</div><div class="muted num" style="font-size:12.5px">${p.sku} · per ${p.unit}</div></div></div></td>
       <td class="hide-sm">${p.category}</td>
       <td class="r num" style="font-weight:600">${fmtMoney(p.selling_price)}<span class="subtle">/${p.unit}</span></td>
       <td class="r num">${fmtQtyUnit(p.quantity, p.unit)}</td>
@@ -60,6 +60,12 @@ function editProduct(root, p) {
   const m = openModal({
     title: isNew ? 'Add product' : `Edit ${p.product_name}`,
     body: html`<form id="pf"><div class="form-error hidden"></div>
+      <div class="photo-pick">
+        <img id="pf-img" src="${p ? productImage(p) : catImage('')}" alt="">
+        <div class="photo-pick-txt"><b>Product photo</b><span class="muted">A clear photo helps cashiers find items fast. PNG, JPEG or WebP.</span>
+          <div class="photo-pick-btns"><label class="btn sm">${icon('camera', 'sm')} <span id="pf-img-lbl">${p?.image_v ? 'Change photo' : 'Upload photo'}</span><input type="file" id="pf-file" accept="image/png,image/jpeg,image/webp" hidden></label>
+          <button type="button" class="btn sm ghost ${p?.image_v ? '' : 'hidden'}" id="pf-img-rm">${icon('trash', 'sm')} Remove</button></div></div>
+      </div>
       <label class="field"><span>Product name *</span><input class="input" name="product_name" required maxlength="80" value="${p?.product_name || ''}" placeholder="e.g. Whole Chicken"></label>
       <div class="grid-2">
         <label class="field"><span>Category *</span><input class="input" name="category" required maxlength="40" list="cat-list" value="${p?.category || ''}" placeholder="e.g. Chicken">
@@ -80,6 +86,35 @@ function editProduct(root, p) {
     </form>`,
     foot: html`${!isNew ? html`<button class="btn danger" id="pf-del" style="margin-right:auto">${icon('trash', 'sm')} Delete</button>` : ''}<button class="btn" data-close>Cancel</button><button class="btn primary" type="submit" form="pf">${isNew ? 'Add product' : 'Save changes'}</button>`,
   });
+  // photo: resized in the browser so uploads stay small and fast
+  let photo = null; // null = unchanged, '' = remove, data URL = new
+  const img = $('#pf-img', m.el);
+  const catInput = m.el.querySelector('[name=category]');
+  const nameInput = m.el.querySelector('[name=product_name]');
+  const artNow = () => productArt({ product_name: nameInput.value, category: catInput.value });
+  const refreshArt = () => { if (!(photo || (p?.image_v && photo !== ''))) img.src = artNow(); };
+  catInput.addEventListener('input', refreshArt); nameInput.addEventListener('input', refreshArt);
+  $('#pf-file', m.el).addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      photo = await resizeImage(file, 640);
+      img.src = photo;
+      $('#pf-img-lbl', m.el).textContent = 'Change photo';
+      $('#pf-img-rm', m.el).classList.remove('hidden');
+    } catch (err) { toast(err.message, 'error'); }
+  });
+  $('#pf-img-rm', m.el).addEventListener('click', () => {
+    photo = '';
+    img.src = artNow();
+    $('#pf-img-lbl', m.el).textContent = 'Upload photo';
+    $('#pf-img-rm', m.el).classList.add('hidden');
+  });
+  const savePhoto = async (id) => {
+    if (photo) await api(`/products/${id}/image`, { method: 'PUT', body: { data: photo } });
+    else if (photo === '' && p?.image_v) await api(`/products/${id}/image`, { method: 'DELETE' });
+  };
   const unitSel = $('#pf-unit', m.el);
   unitSel.addEventListener('change', () => {
     $('#pf-per', m.el).textContent = '/' + unitSel.value;
@@ -91,6 +126,7 @@ function editProduct(root, p) {
     if (isNew) {
       body.quantity = v.quantity;
       const r = await api('/products', { method: 'POST', body });
+      try { await savePhoto(r.product_id); } catch (e) { toast(`Product added, but the photo failed: ${e.message}`, 'error'); }
       toast(`${r.product_name} added.`, 'success');
     } else {
       body.status = v.active ? 'active' : 'inactive';
@@ -99,6 +135,7 @@ function editProduct(root, p) {
         if (!ok) return;
       }
       await api('/products/' + p.product_id, { method: 'PUT', body });
+      await savePhoto(p.product_id);
       toast('Product updated.', 'success');
     }
     m.close();
@@ -114,6 +151,33 @@ function editProduct(root, p) {
       toast('Product deleted.', 'success'); m.close(); await load(root); refreshLowCount();
     } catch (e) { toast(e.message, 'error'); }
   };
+}
+
+/** Read an image file and return a JPEG/WebP data URL no larger than `max` px on its longest side. */
+function resizeImage(file, max) {
+  return new Promise((resolve, reject) => {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return reject(new Error('Choose a PNG, JPEG or WebP image.'));
+    if (file.size > 15 * 1024 * 1024) return reject(new Error('That image is too large (max 15 MB).'));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read that file.'));
+    reader.onload = () => {
+      const im = new Image();
+      im.onerror = () => reject(new Error('That file is not a valid image.'));
+      im.onload = () => {
+        const scale = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * scale); c.height = Math.round(im.height * scale);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(im, 0, 0, c.width, c.height);
+        let out = c.toDataURL('image/webp', 0.82);
+        if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', 0.85);
+        resolve(out);
+      };
+      im.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 async function priceHistory(p) {

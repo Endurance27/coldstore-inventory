@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe4e6"/><stop offset="1" stop-color="#fb7185"/></linearGradient><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#991b1b"/></linearGradient></defs>
+<rect width="480" height="360" fill="url(#b)"/><circle cx="240" cy="180" r="130" fill="#fff" opacity=".35"/><g fill="#fff" opacity=".55"><circle cx="60" cy="58" r="4"/><circle cx="418" cy="72" r="3"/><circle cx="392" cy="300" r="5"/><circle cx="84" cy="296" r="3"/><circle cx="440" cy="200" r="2.5"/><circle cx="36" cy="170" r="2.5"/></g><g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"><path d="M410 36v24M398 48h24M402 40l16 16M418 40l-16 16"/><path d="M52 236v18M43 245h18"/></g>
+<ellipse cx="240" cy="316" rx="140" ry="14" fill="#7f1d1d" opacity=".18"/>
+<path d="M120 170c0-62 58-100 130-100 76 0 118 44 118 96 0 34-18 54-36 74-20 22-46 52-104 52-68 0-108-50-108-122z" fill="#fde7e7"/>
+<path d="M136 172c0-52 50-86 114-86 66 0 102 38 102 82 0 28-16 46-32 64-18 20-40 44-88 44-60 0-96-42-96-104z" fill="url(#m)"/>
+<path d="M170 140c20-10 44-6 60 6M262 120c22 4 40 18 46 36M180 214c18 8 38 8 54 0M272 200c14-4 26-14 30-26" stroke="#fecaca" stroke-width="6" stroke-linecap="round" fill="none" opacity=".75"/>
+<circle cx="248" cy="174" r="26" fill="#fff7f0"/><circle cx="248" cy="174" r="12" fill="#fde7e7"/></svg>

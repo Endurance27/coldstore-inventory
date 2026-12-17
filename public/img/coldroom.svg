@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460" fill="none">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0fdff"/><stop offset="1" stop-color="#cdeff6"/></linearGradient>
+    <linearGradient id="inside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b4f63"/><stop offset="1" stop-color="#083344"/></linearGradient>
+    <linearGradient id="door" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e6f7fb"/><stop offset="1" stop-color="#b6e3ee"/></linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5f3fc" stop-opacity=".55"/><stop offset="1" stop-color="#a5f3fc" stop-opacity="0"/></linearGradient>
+    <linearGradient id="crateA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0284c7"/></linearGradient>
+    <linearGradient id="crateB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+    <linearGradient id="crateC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset="1" stop-color="#e11d48"/></linearGradient>
+    <linearGradient id="crateD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient>
+  </defs>
+  <ellipse cx="300" cy="420" rx="270" ry="22" fill="#022c3a" opacity=".28"/>
+  <!-- building -->
+  <rect x="70" y="70" width="400" height="345" rx="22" fill="url(#wall)"/>
+  <rect x="70" y="70" width="400" height="44" rx="22" fill="#ffffff"/>
+  <rect x="70" y="96" width="400" height="18" fill="#ffffff"/>
+  <g fill="#a5f3fc"><circle cx="100" cy="92" r="6"/><circle cx="122" cy="92" r="6" fill="#fcd34d"/><circle cx="144" cy="92" r="6" fill="#86efac"/></g>
+  <!-- thermometer display -->
+  <rect x="330" y="80" width="122" height="26" rx="13" fill="#0e7490"/>
+  <circle cx="347" cy="93" r="6" fill="#67e8f9"/>
+  <text x="400" y="99" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="15" font-weight="800" fill="#ecfeff">−18°C</text>
+  <!-- open freezer room -->
+  <rect x="100" y="134" width="290" height="270" rx="12" fill="url(#inside)"/>
+  <rect x="100" y="134" width="290" height="120" rx="12" fill="url(#glow)"/>
+  <!-- shelves -->
+  <g fill="#94a3b8"><rect x="114" y="222" width="262" height="7" rx="3.5"/><rect x="114" y="306" width="262" height="7" rx="3.5"/><rect x="114" y="390" width="262" height="7" rx="3.5"/></g>
+  <!-- top shelf: fish crates -->
+  <rect x="122" y="180" width="76" height="42" rx="6" fill="url(#crateA)"/>
+  <g fill="#e0f2fe"><path d="M132 172c10-10 26-12 38-4l10-8v20l-10-8c-12 8-28 6-38-4z"/><path d="M150 166c10-8 22-9 32-3l8-6v16l-8-6c-10 6-22 5-32-1z" opacity=".75"/></g>
+  <rect x="122" y="196" width="76" height="4" fill="#0369a1" opacity=".4"/>
+  <rect x="208" y="186" width="70" height="36" rx="6" fill="url(#crateC)"/>
+  <g fill="#fecdd3"><ellipse cx="228" cy="183" rx="16" ry="9"/><ellipse cx="255" cy="181" rx="14" ry="8"/></g>
+  <rect x="288" y="176" width="80" height="46" rx="6" fill="url(#crateB)"/>
+  <g fill="#fffbeb"><path d="M302 172c4-10 18-12 24-2 3 6 0 12-6 14l-10 2c-6 0-10-6-8-14z"/><path d="M330 168c4-10 18-12 24-2 3 6 0 12-6 14l-10 2c-6 0-10-6-8-14z" opacity=".85"/></g>
+  <rect x="288" y="194" width="80" height="4" fill="#92400e" opacity=".3"/>
+  <!-- middle shelf: boxes -->
+  <rect x="122" y="252" width="58" height="54" rx="6" fill="#f8fafc"/><rect x="122" y="252" width="58" height="14" rx="6" fill="#e2e8f0"/>
+  <path d="M140 284l11-9 11 9-11 9z" fill="#0e7490"/>
+  <rect x="188" y="262" width="58" height="44" rx="6" fill="url(#crateD)"/>
+  <rect x="254" y="248" width="56" height="58" rx="6" fill="#f8fafc"/><rect x="254" y="248" width="56" height="14" rx="6" fill="#e2e8f0"/>
+  <g stroke="#0e7490" stroke-width="3" stroke-linecap="round"><path d="M282 272v22M271 278l22 10M293 278l-22 10"/></g>
+  <rect x="318" y="266" width="50" height="40" rx="6" fill="url(#crateA)"/>
+  <!-- bottom shelf -->
+  <rect x="122" y="340" width="90" height="50" rx="6" fill="url(#crateC)"/>
+  <g fill="#ffe4e6" opacity=".9"><rect x="132" y="350" width="70" height="6" rx="3"/><rect x="132" y="362" width="52" height="6" rx="3"/></g>
+  <rect x="220" y="350" width="70" height="40" rx="6" fill="url(#crateB)"/>
+  <rect x="298" y="334" width="70" height="56" rx="6" fill="#f8fafc"/><rect x="298" y="334" width="70" height="14" rx="6" fill="#e2e8f0"/>
+  <g fill="#38bdf8"><circle cx="333" cy="370" r="10"/></g>
+  <!-- cold mist -->
+  <g fill="#ecfeff" opacity=".35"><ellipse cx="190" cy="400" rx="90" ry="10"/><ellipse cx="320" cy="402" rx="70" ry="8"/></g>
+  <!-- open door -->
+  <path d="M390 134l112 -26v322l-112 -26z" fill="url(#door)"/>
+  <path d="M390 134l112 -26v322l-112 -26z" stroke="#7dd3e4" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M408 150l78 -16M408 388l78 16" stroke="#9fd3df" stroke-width="3" stroke-linecap="round"/>
+  <rect x="474" y="236" width="10" height="64" rx="5" fill="#0e7490"/>
+  <!-- snowflakes -->
+  <g stroke="#ffffff" stroke-width="3.5" stroke-linecap="round">
+    <g transform="translate(530 70)"><path d="M0-18v36M-15.6-9l31.2 18M-15.6 9l31.2-18"/><path d="M-6-14l6 6 6-6M-6 14l6-6 6 6" stroke-width="2.5"/></g>
+    <g transform="translate(40 170) scale(.7)"><path d="M0-18v36M-15.6-9l31.2 18M-15.6 9l31.2-18"/></g>
+    <g transform="translate(560 300) scale(.55)"><path d="M0-18v36M-15.6-9l31.2 18M-15.6 9l31.2-18"/></g>
+    <g transform="translate(250 34) scale(.5)"><path d="M0-18v36M-15.6-9l31.2 18M-15.6 9l31.2-18"/></g>
+  </g>
+  <g fill="#ffffff" opacity=".8"><circle cx="30" cy="300" r="4"/><circle cx="580" cy="190" r="5"/><circle cx="160" cy="40" r="3.5"/><circle cx="440" cy="40" r="3"/></g>
+</svg>
