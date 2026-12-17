@@ -455,33 +455,38 @@ body { background: var(--bg); }
 
 
 /* =====================================================================
-   Brand: Nyame Ye Kese Cold Store (maroon + gold, from the shop flyer)
+   Brand: Nyame Ye Kese Cold Store (the original green + ice blue)
    ===================================================================== */
-:root { --primary: #9b1c1c; --primary-hover: #7f1616; --primary-soft: #fbeeed; --primary-line: #eebab6; --chart: #f2cdc9; --gold: #e3a72f; --night: #15172a; }
-.brand .logo, .mobile-top .logo { background: linear-gradient(135deg, #9b1c1c, #5e0f12); }
-.brand .logo .ico, .mobile-top .logo .ico { color: #f6d27a; }
+:root { --primary: #0f766e; --primary-hover: #0d625b; --primary-soft: #e3f6fb; --primary-line: #a9def0; --chart: #bfeaf7;
+  --ice: #bfeaf7; --ice-strong: #7dd3ec; --ice-soft: #eef9fd; --ice-ink: #0e6a85; --night: #0b2b2d; --bg: #f3f8fa; }
+.brand .logo, .mobile-top .logo { background: linear-gradient(135deg, #0f766e, #0e6a85); }
+.brand .logo .ico, .mobile-top .logo .ico { color: var(--ice); }
 .brand-txt b { white-space: normal; line-height: 1.2; }
-.s-teal { --tint-bg: #fbeeed; --tint-fg: #9b1c1c; }
-.hero { background: linear-gradient(90deg, rgba(40, 8, 12, .92) 0%, rgba(40, 8, 12, .6) 55%, rgba(40, 8, 12, .2) 100%), var(--hero-img, linear-gradient(120deg, #3b0a0e, #9b1c1c)) center / cover; }
-.hero-date { color: #f6d27a; }
-.hero p { color: #f3dede; }
-.btn.hero-primary:hover { background: #fff7e6; }
+.nav-item.active, .sidebar .nav-item.active { background: var(--ice-soft); box-shadow: inset 3px 0 0 var(--ice-strong); }
+.s-teal { --tint-bg: #e7f5f3; --tint-fg: #0f766e; }
+.s-violet { --tint-bg: var(--ice-soft); --tint-fg: var(--ice-ink); }
+.hero { background: linear-gradient(90deg, rgba(6, 34, 38, .9) 0%, rgba(6, 40, 50, .58) 55%, rgba(14, 106, 133, .18) 100%), var(--hero-img, linear-gradient(120deg, #0b3b3a, #0f766e)) center / cover; }
+.hero-date { color: var(--ice); }
+.hero p { color: #dff3f8; }
+.btn.hero-primary:hover { background: var(--ice-soft); }
 .flyer-card { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 24px; align-items: center; padding: 18px; margin-top: 16px; }
 .flyer-card img { width: 100%; border-radius: 10px; display: block; box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .5); }
 .flyer-txt h3 { font-size: 20px; }
 .flyer-txt p { margin: 6px 0 14px; max-width: 460px; }
 .flyer-phone { display: flex; align-items: center; gap: 8px; color: var(--primary); font-size: 16px; }
 /* login: the flyer on the left */
-.login-hero { background: radial-gradient(700px 400px at 100% 0%, rgba(155, 28, 28, .55), transparent 70%), linear-gradient(170deg, #1b1d33 0%, var(--night) 60%, #2a0b10 100%); padding: 32px 40px; gap: 22px; }
+.login-hero { background: radial-gradient(700px 420px at 100% 0%, rgba(125, 211, 236, .38), transparent 70%), radial-gradient(500px 360px at 0% 100%, rgba(15, 118, 110, .5), transparent 70%), linear-gradient(170deg, #0d3a3c 0%, var(--night) 60%, #082a36 100%); padding: 32px 40px; gap: 22px; }
 .lh-brand { font-size: 19px; }
-.lh-brand small { color: #f6d27a; }
-.lh-brand .logo { background: linear-gradient(135deg, #9b1c1c, #5e0f12); }
-.lh-brand .logo .ico { color: #f6d27a; }
+.lh-brand small { color: var(--ice); }
+.lh-brand .logo { background: linear-gradient(135deg, #0f766e, #0e6a85); }
+.lh-brand .logo .ico { color: var(--ice); }
 .lh-flyer { margin: auto 0; display: grid; place-items: center; min-height: 0; flex: 1; }
-.lh-flyer img { max-width: 100%; max-height: 64vh; border-radius: 14px; box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 255, 255, .08); }
+.lh-flyer img { max-width: 100%; max-height: 64vh; border-radius: 14px; box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .8), 0 0 0 1px rgba(191, 234, 247, .25); }
 .lh-feats { margin: 0; justify-content: space-between; }
-.lh-feats span { background: rgba(227, 167, 47, .16); color: #f6d27a; }
+.lh-feats span { background: rgba(125, 211, 236, .16); color: var(--ice); }
 .login-btn { background: var(--primary); border-color: var(--primary); }
+.login-side { background: linear-gradient(180deg, #fff 0%, var(--ice-soft) 100%); }
+.flyer-card { border-top: 3px solid var(--ice-strong); }
 @media (max-width: 860px) {
   .login-mobile-brand { display: block; min-height: 0; padding: 0; margin: 0 -22px 24px; background: var(--night); }
   .login-mobile-brand img { display: block; width: 100%; }
@@ -518,7 +523,7 @@ body { background: var(--bg); }
   .product-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
   .cart { display: none; }
   .cart.open { display: flex; position: fixed; inset: 0; z-index: 40; border: 0; }
-  .cart-bar { display: flex; position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 30; height: 56px; border: 0; border-radius: 16px; background: var(--primary); color: #fff; align-items: center; justify-content: space-between; padding: 0 20px; font-weight: 700; font-size: 17px; box-shadow: 0 10px 24px -8px rgba(14, 116, 144, .6); }
+  .cart-bar { display: flex; position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 30; height: 56px; border: 0; border-radius: 16px; background: var(--primary); color: #fff; align-items: center; justify-content: space-between; padding: 0 20px; font-weight: 700; font-size: 17px; box-shadow: 0 10px 24px -8px rgba(15, 118, 110, .6); }
   .cart-bar > span { display: flex; align-items: center; gap: 10px; }
   .grid-2 { grid-template-columns: 1fr; }
   .overlay { padding: 0; place-items: end stretch; }
