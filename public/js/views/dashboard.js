@@ -86,6 +86,13 @@ export async function render(root) {
         : html`<div class="empty">No sales today yet.</div>`}
       </div>
     </div>
+    <div class="card flyer-card">
+      <img src="/img/flyer.jpg" alt="${state.settings.business_name} flyer">
+      <div class="flyer-txt"><h3>${state.settings.business_name}</h3>
+        <p class="muted">Your shop flyer: share it with customers on WhatsApp or print it for the counter.</p>
+        ${state.settings.business_phone ? html`<p class="flyer-phone">${icon('phone')} <b>${state.settings.business_phone}</b></p>` : ''}
+        <a class="btn" href="/img/flyer.jpg" target="_blank" rel="noopener">${icon('image')} Open full size</a></div>
+    </div>
   </div>`);
 
   const heroImg = scenePhoto('hero');

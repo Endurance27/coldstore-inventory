@@ -120,6 +120,12 @@ function createApp(db, { secureCookies = false } = {}) {
     return { user_id: u.user_id, name: u.name, username: u.username, role: u.role, status: u.status, must_change_password: !!u.must_change_password, last_login_at: u.last_login_at, created_at: u.created_at };
   }
 
+  // public branding for the sign-in screen (name and phone only)
+  app.get('/api/brand', (req, res) => {
+    const st = getSettings(db);
+    res.json({ business_name: st.business_name, business_phone: st.business_phone });
+  });
+
   // authentication for the rest of the API
   app.use('/api', (req, res, next) => {
     const s = loadSession(req);

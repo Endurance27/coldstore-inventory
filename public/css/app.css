@@ -453,6 +453,41 @@ body { background: var(--bg); }
 .login-foot { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--subtle); font-size: 12.5px; margin-top: 22px; }
 .login-mobile-brand { display: none; }
 
+
+/* =====================================================================
+   Brand: Nyame Ye Kese Cold Store (maroon + gold, from the shop flyer)
+   ===================================================================== */
+:root { --primary: #9b1c1c; --primary-hover: #7f1616; --primary-soft: #fbeeed; --primary-line: #eebab6; --chart: #f2cdc9; --gold: #e3a72f; --night: #15172a; }
+.brand .logo, .mobile-top .logo { background: linear-gradient(135deg, #9b1c1c, #5e0f12); }
+.brand .logo .ico, .mobile-top .logo .ico { color: #f6d27a; }
+.brand-txt b { white-space: normal; line-height: 1.2; }
+.s-teal { --tint-bg: #fbeeed; --tint-fg: #9b1c1c; }
+.hero { background: linear-gradient(90deg, rgba(40, 8, 12, .92) 0%, rgba(40, 8, 12, .6) 55%, rgba(40, 8, 12, .2) 100%), var(--hero-img, linear-gradient(120deg, #3b0a0e, #9b1c1c)) center / cover; }
+.hero-date { color: #f6d27a; }
+.hero p { color: #f3dede; }
+.btn.hero-primary:hover { background: #fff7e6; }
+.flyer-card { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 24px; align-items: center; padding: 18px; margin-top: 16px; }
+.flyer-card img { width: 100%; border-radius: 10px; display: block; box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .5); }
+.flyer-txt h3 { font-size: 20px; }
+.flyer-txt p { margin: 6px 0 14px; max-width: 460px; }
+.flyer-phone { display: flex; align-items: center; gap: 8px; color: var(--primary); font-size: 16px; }
+/* login: the flyer on the left */
+.login-hero { background: radial-gradient(700px 400px at 100% 0%, rgba(155, 28, 28, .55), transparent 70%), linear-gradient(170deg, #1b1d33 0%, var(--night) 60%, #2a0b10 100%); padding: 32px 40px; gap: 22px; }
+.lh-brand { font-size: 19px; }
+.lh-brand small { color: #f6d27a; }
+.lh-brand .logo { background: linear-gradient(135deg, #9b1c1c, #5e0f12); }
+.lh-brand .logo .ico { color: #f6d27a; }
+.lh-flyer { margin: auto 0; display: grid; place-items: center; min-height: 0; flex: 1; }
+.lh-flyer img { max-width: 100%; max-height: 64vh; border-radius: 14px; box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 255, 255, .08); }
+.lh-feats { margin: 0; justify-content: space-between; }
+.lh-feats span { background: rgba(227, 167, 47, .16); color: #f6d27a; }
+.login-btn { background: var(--primary); border-color: var(--primary); }
+@media (max-width: 860px) {
+  .login-mobile-brand { display: block; min-height: 0; padding: 0; margin: 0 -22px 24px; background: var(--night); }
+  .login-mobile-brand img { display: block; width: 100%; }
+}
+@media (max-width: 700px) { .flyer-card { grid-template-columns: 1fr; } }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
   :root { --cart: 310px; }
@@ -544,3 +579,9 @@ body { background: var(--bg); }
   .photo-pick { flex-direction: column; align-items: flex-start; }
   .photo-pick img { width: 100%; height: 160px; }
 }
+@media (max-width: 860px) {
+  .login-mobile-brand { display: block; min-height: 0; padding: 0; margin: 0 -22px 24px; background: var(--night); }
+  .login-mobile-brand img { display: block; width: 100%; }
+}
+.input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(155, 28, 28, .12); }
+:focus-visible { outline-color: var(--primary); }

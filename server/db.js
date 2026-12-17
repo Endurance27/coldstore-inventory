@@ -100,9 +100,9 @@ CREATE INDEX IF NOT EXISTS idx_audit_user ON audit_log(user_id, created_at);
 `;
 
 const DEFAULT_SETTINGS = {
-  business_name: 'ABC Cold Store',
+  business_name: 'Nyame Ye Kese Cold Store',
   business_address: 'Accra, Ghana',
-  business_phone: '',
+  business_phone: '024-759-1935 / 059-779-9124',
   receipt_footer: 'Thank you for your patronage!',
   currency_symbol: 'GH₵',
   inactivity_minutes: '15',
@@ -136,6 +136,11 @@ function open(file) {
   if (!cols.includes('image_v')) db.exec('ALTER TABLE products ADD COLUMN image_v INTEGER NOT NULL DEFAULT 0');
   const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) ins.run(k, v);
+  // Databases created before the rebrand still carry the placeholder name.
+  if (db.prepare("SELECT 1 FROM settings WHERE key = 'business_name' AND value = 'ABC Cold Store'").get()) {
+    db.prepare("UPDATE settings SET value = ? WHERE key = 'business_name'").run(DEFAULT_SETTINGS.business_name);
+    db.prepare("UPDATE settings SET value = ? WHERE key = 'business_phone' AND value = ''").run(DEFAULT_SETTINGS.business_phone);
+  }
   return db;
 }
 
