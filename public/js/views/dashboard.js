@@ -1,5 +1,5 @@
 // Administrator dashboard (SRS §22).
-import { state, api, html, icon, mount, $, on, fmtMoney, fmtQtyUnit, fmtDate, fmtTime, catIcon, thumb } from '../core.js';
+import { state, api, html, icon, mount, $, on, fmtMoney, fmtQtyUnit, fmtDate, fmtTime, catIcon, thumb, scenePhoto } from '../core.js';
 import { showReceipt } from './receipt.js';
 
 function greeting() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
@@ -23,7 +23,7 @@ export async function render(root) {
     <section class="hero">
       <div class="hero-txt">
         <div class="hero-date">${icon('calendar', 'sm')} ${fmtDate(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-        <h1>${greeting()}, ${first} 👋</h1>
+        <h1>${greeting()}, ${first}</h1>
         <p>${d.transactions_today ? html`You've made <b>${d.transactions_today}</b> sale${d.transactions_today === 1 ? '' : 's'} worth <b class="num">${fmtMoney(d.sales_today)}</b> today.` : 'No sales yet today. Time to open the till!'}
           ${d.low_stock.length ? html` <b>${d.low_stock.length}</b> product${d.low_stock.length === 1 ? ' needs' : 's need'} restocking.` : ' All stock levels look healthy.'}</p>
         <div class="hero-actions"><a class="btn hero-primary lg" href="#/sell">${icon('basket', 'lg')} Start a sale</a><a class="btn hero-ghost lg" href="#/inventory/receive">${icon('truck', 'lg')} Receive stock</a></div>
@@ -88,5 +88,7 @@ export async function render(root) {
     </div>
   </div>`);
 
+  const heroImg = scenePhoto('hero');
+  if (heroImg) $('.hero', root).style.setProperty('--hero-img', `url("${heroImg}")`);
   on(root, 'click', '[data-sale]', async (e, tr) => showReceipt(await api('/sales/' + tr.dataset.sale)));
 }

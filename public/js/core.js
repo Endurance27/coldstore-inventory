@@ -1,5 +1,6 @@
 // Shared front-end helpers: API, state, safe HTML templating, formatting, modal & toast.
 import { ICONS } from './icons.js';
+import { PHOTOS } from './photos.js';
 
 export const state = { user: null, settings: null, products: [], cart: [] };
 
@@ -89,7 +90,11 @@ export function catStyle(category) {
 }
 export const catIcon = (category) => { const s = catStyle(category); return html`<span class="cat-ico ${s.cls}">${icon(s.ico)}</span>`; };
 /** Category artwork used when a product has no photo of its own. */
-export const catImage = (category) => `/img/cat/${catStyle(category).slug}.svg`;
+const photo = (key) => (PHOTOS[key] ? `/img/photos/${key}.jpg` : null);
+export const catImage = (category) => { const k = catStyle(category).slug; return photo(k) || `/img/cat/${k}.svg`; };
+/** Background photo for a page area (login, dashboard banner), or null. */
+export const scenePhoto = (key) => photo(key);
+export const photoCredit = (key) => PHOTOS[key] || null;
 // Built-in artwork matched on the product name (first match wins); falls back to the category picture.
 const ART = [
   [/turkey.*tail|\btail\b/, 'tail'], [/turkey.*wing|\bwing/, 'wings'], [/turkey/, 'turkey'], [/whole.*(chicken|bird)|\bbroiler|\bhen\b/, 'whole-chicken'],
@@ -103,7 +108,8 @@ export function productArt(p) {
   const n = String(p.product_name || '').toLowerCase();
   const hit = ART.find(([re]) => re.test(n));
   if (!hit) return catImage(p.category);
-  return hit[1].startsWith('/') ? hit[1] : `/img/p/${hit[1]}.svg`;
+  if (hit[1].startsWith('/')) { const k = hit[1].match(/\/(\w+)\.svg$/)[1]; return k === 'chicken' ? photo('drumstick') || hit[1] : k === 'beef' ? photo('steak') || hit[1] : k === 'pork' ? photo('sausage') || hit[1] : hit[1]; }
+  return photo(hit[1]) || photo(catStyle(p.category).slug) || `/img/p/${hit[1]}.svg`;
 }
 /** URL of a product's picture: its uploaded photo, or built-in artwork. */
 export const productImage = (p) => (p.image_v ? `/api/products/${p.product_id}/image?v=${p.image_v}` : productArt(p));

@@ -1,5 +1,5 @@
 // App shell: authentication, role-based navigation, routing and inactivity logout.
-import { state, api, html, icon, mount, $, on, toast, bindForm, initials, setUnauthorizedHandler, openModal } from './core.js';
+import { state, api, html, icon, mount, $, on, toast, bindForm, initials, setUnauthorizedHandler, openModal, scenePhoto, photoCredit } from './core.js';
 
 const VIEWS = {
   overview: { label: 'Overview', icon: 'home', roles: ['admin'], load: () => import('./views/dashboard.js') },
@@ -40,6 +40,7 @@ function showLogin(message) {
   document.querySelectorAll('.overlay').forEach((o) => o.remove());
   document.title = 'Sign in · CISMS';
   const biz = state.settings?.business_name || 'Cold Store';
+  const bg = scenePhoto('login'); const credit = photoCredit('login');
   mount(app, html`<div class="login-split">
     <section class="login-hero" aria-hidden="true">
       <div class="lh-brand"><span class="logo">${icon('snowflake')}</span><span>CISMS<small>Cold Store Inventory &amp; Sales</small></span></div>
@@ -49,6 +50,7 @@ function showLogin(message) {
         <p>Sell faster at the counter, see stock levels the moment they change, and know exactly what you earned today.</p>
       </div>
       <img class="lh-art" src="/img/coldroom.svg" alt="">
+      ${credit ? html`<a class="lh-credit" href="${credit.url}" target="_blank" rel="noopener">Photo: Unsplash</a>` : ''}
       <ul class="lh-feats">
         <li><span>${icon('basket')}</span><div><b>Quick checkout</b>Tap, weigh, charge</div></li>
         <li><span>${icon('thermo')}</span><div><b>Live stock</b>Low-stock alerts</div></li>
@@ -58,7 +60,7 @@ function showLogin(message) {
     <section class="login-side">
       <form class="login" id="login-form" autocomplete="on">
         <div class="login-mobile-brand"><span class="logo">${icon('snowflake')}</span><b>CISMS</b></div>
-        <h1>Welcome back 👋</h1><p class="sub">Sign in to continue to ${biz}.</p>
+        <h1>Welcome back</h1><p class="sub">Sign in to continue to ${biz}.</p>
         ${message ? html`<div class="form-error">${icon('alert', 'sm')}<span>${message}</span></div>` : html`<div class="form-error hidden"></div>`}
         <label class="field"><span>Username</span><div class="input-icon">${icon('user')}<input class="input" name="username" autocomplete="username" required autofocus autocapitalize="none" placeholder="Enter your username"></div></label>
         <label class="field"><span>Password</span><div class="input-icon">${icon('lock')}<input class="input" name="password" id="login-pw" type="password" autocomplete="current-password" required placeholder="Enter your password">
@@ -71,6 +73,7 @@ function showLogin(message) {
       </form>
     </section>
   </div>`);
+  if (bg) { $('.login-split').style.setProperty('--login-img', `url("${bg}")`); }
   $('#pw-eye').onclick = () => { const i = $('#login-pw'); i.type = i.type === 'password' ? 'text' : 'password'; };
   on($('.demo-hint'), 'click', '.dh-acct', (e, b) => { $('[name=username]').value = b.dataset.u; $('#login-pw').value = b.dataset.p; $('.login-btn').focus(); });
   const form = $('#login-form');
@@ -155,10 +158,12 @@ function renderShell() {
   const names = Object.keys(VIEWS).filter(allowed);
   mount(app, html`<div class="shell">
     <aside class="sidebar" aria-label="Main navigation">
-      <div class="logo" title="${state.settings.business_name}">${icon('snowflake')}</div>
+      <div class="brand"><div class="logo">${icon('snowflake')}</div><div class="brand-txt"><b>${state.settings.business_name}</b><small>Inventory &amp; Sales</small></div></div>
+      <div class="nav-label">Menu</div>
       <nav id="side-nav" style="display:contents">${names.map((n) => navItem(n))}</nav>
       <div class="sidebar-foot">
-        <button class="avatar ${u.role === 'cashier' ? 'teal' : ''}" id="acct-btn" title="${u.name} (${u.role})">${initials(u.name)}</button>
+        <button class="user-card" id="acct-btn" title="Account"><span class="avatar ${u.role === 'cashier' ? 'teal' : ''}">${initials(u.name)}</span>
+          <span class="uc-txt"><b>${u.name}</b><small>${u.role === 'admin' ? 'Administrator' : 'Cashier'}</small></span></button>
         <button class="icon-btn" id="logout-btn" title="Sign out" aria-label="Sign out">${icon('logout')}</button>
       </div>
     </aside>
