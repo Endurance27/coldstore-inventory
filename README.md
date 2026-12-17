@@ -17,7 +17,7 @@ npm start
 
 Open http://localhost:3000.
 
-On first start the system creates demo data: 21 products, a week of sample sales and these accounts:
+On first start the system creates demo data: 24 products, a week of sample sales and these accounts:
 
 | Role | Username | Password |
 |---|---|---|
