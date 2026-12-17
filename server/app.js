@@ -38,7 +38,7 @@ function cleanStr(v, { max = 100, required = false, field = 'Value' } = {}) {
 const PCOLS = 'product_id, sku, product_name, category, unit, selling_price, quantity, minimum_stock, status, created_at, updated_at, image_v';
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 
-function createApp(db, { secureCookies = false } = {}) {
+function createApp(db, { secureCookies = false, sessionSecret = null } = {}) {
   const app = express();
   app.disable('x-powered-by');
   const smallJson = express.json({ limit: '200kb' });
@@ -59,18 +59,41 @@ function createApp(db, { secureCookies = false } = {}) {
 
   // ---------- session handling ----------
   function readCookie(req) {
-    const m = (req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([A-Za-z0-9_-]+)`));
+    const m = (req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([A-Za-z0-9_.-]+)`));
     return m ? m[1] : null;
   }
   function setCookie(res, token, maxAge) {
     res.append('Set-Cookie', `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict${secureCookies ? '; Secure' : ''}${maxAge != null ? `; Max-Age=${maxAge}` : ''}`);
   }
+  // Signed sessions (used when SESSION_SECRET is set, e.g. on Vercel where several servers run at once,
+  // each with its own copy of the database): the cookie itself proves who is signed in, so any server can check it.
+  const secret = sessionSecret ? crypto.createHash('sha256').update(String(sessionSecret)).digest() : null;
+  const MAX_SESSION_MS = 14 * 3600000; // sign in again at least once a day
+  const hmac = (s) => crypto.createHmac('sha256', secret).update(s).digest('base64url');
+  function signToken(user, lastSeen, issued) {
+    const payload = Buffer.from(JSON.stringify({ u: user.user_id, n: user.username, t: lastSeen, i: issued })).toString('base64url');
+    return `v1.${payload}.${hmac(payload)}`;
+  }
+  function loadSignedSession(token) {
+    const [, payload, sig] = token.split('.');
+    if (!payload || !sig) return null;
+    const good = Buffer.from(hmac(payload)); const got = Buffer.from(sig);
+    if (good.length !== got.length || !crypto.timingSafeEqual(good, got)) return null;
+    let d; try { d = JSON.parse(Buffer.from(payload, 'base64url').toString()); } catch { return null; }
+    const minutes = Math.max(1, Number(getSettings(db).inactivity_minutes) || 10);
+    if (!Number.isFinite(d.t) || !Number.isFinite(d.i) || Date.now() - d.t > minutes * 60000 || Date.now() - d.i > MAX_SESSION_MS) return null;
+    const u = db.prepare('SELECT * FROM users WHERE user_id = ? AND username = ?').get(d.u, d.n);
+    if (!u || u.status !== 'active') return null;
+    return { ...u, token_hash: null, signed: true, issued_at: d.i, last_seen_at: new Date(d.t).toISOString() };
+  }
+
   function loadSession(req) {
     const token = readCookie(req);
     if (!token) return null;
+    if (token.startsWith('v1.')) return secret ? loadSignedSession(token) : null;
     const row = db.prepare(`SELECT s.token_hash, s.last_seen_at, u.* FROM sessions s JOIN users u ON u.user_id = s.user_id WHERE s.token_hash = ?`).get(sha256(token));
     if (!row) return null;
-    const minutes = Math.max(1, Number(getSettings(db).inactivity_minutes) || 15);
+    const minutes = Math.max(1, Number(getSettings(db).inactivity_minutes) || 10);
     if (row.status !== 'active' || Date.now() - Date.parse(row.last_seen_at) > minutes * 60000) {
       db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(row.token_hash);
       return null;
@@ -107,9 +130,13 @@ function createApp(db, { secureCookies = false } = {}) {
       return res.status(403).json({ error: 'This account has been deactivated. Contact the administrator.' });
     }
     failures.delete(key);
-    const token = crypto.randomBytes(32).toString('base64url');
     const now = new Date().toISOString();
-    db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at) VALUES (?,?,?,?)').run(sha256(token), user.user_id, now, now);
+    let token;
+    if (secret) token = signToken(user, Date.now(), Date.now());
+    else {
+      token = crypto.randomBytes(32).toString('base64url');
+      db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, last_seen_at) VALUES (?,?,?,?)').run(sha256(token), user.user_id, now, now);
+    }
     db.prepare('UPDATE users SET last_login_at = ? WHERE user_id = ?').run(now, user.user_id);
     audit(user.user_id, 'login');
     setCookie(res, token);
@@ -131,7 +158,10 @@ function createApp(db, { secureCookies = false } = {}) {
     const s = loadSession(req);
     if (!s) return res.status(401).json({ error: 'Your session has ended. Please sign in again.' });
     req.user = s;
-    if (Date.now() - Date.parse(s.last_seen_at) > 15000) db.prepare('UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?').run(new Date().toISOString(), s.token_hash);
+    if (Date.now() - Date.parse(s.last_seen_at) > 15000) {
+      if (s.signed) setCookie(res, signToken(s, Date.now(), s.issued_at)); // slide the inactivity window
+      else db.prepare('UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?').run(new Date().toISOString(), s.token_hash);
+    }
     if (s.must_change_password && !['/auth/me', '/auth/logout', '/auth/password', '/auth/ping'].includes(req.path)) {
       return res.status(403).json({ error: 'You must change your password before continuing.', code: 'must_change_password' });
     }

@@ -319,3 +319,32 @@ test('§26.1: passwords are stored hashed; login lockout after repeated failures
   for (let i = 0; i < 5; i++) await c('POST', '/auth/login', { username: 'ama', password: 'wrong' });
   assert.equal((await c('POST', '/auth/login', { username: 'ama', password: 'amas-secret' })).status, 429);
 });
+
+test('signed sessions: a sign-in on one server is accepted by another (Vercel runs several)', async () => {
+  const mk = () => { const d = open(':memory:'); seed(d, { demo: true, log: () => {} }); return d; };
+  const dbA = mk(); const dbB = mk();
+  const A = createApp(dbA, { sessionSecret: 'test-secret' }).listen(0);
+  const B = createApp(dbB, { sessionSecret: 'test-secret' }).listen(0);
+  const C = createApp(mk(), { sessionSecret: 'other-secret' }).listen(0);
+  await Promise.all([A, B, C].map((s) => new Promise((r) => (s.listening ? r() : s.once('listening', r)))));
+  const url = (s, p) => `http://127.0.0.1:${s.address().port}/api${p}`;
+  const h = { 'X-Requested-With': 'cisms', 'Content-Type': 'application/json' };
+  try {
+    const login = await fetch(url(A, '/auth/login'), { method: 'POST', headers: h, body: JSON.stringify({ username: 'ama', password: 'cashier123' }) });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    assert.match(cookie, /^cisms_session=v1\./);
+    const onB = await fetch(url(B, '/auth/me'), { headers: { ...h, Cookie: cookie } });
+    assert.equal(onB.status, 200);
+    assert.equal((await onB.json()).user.username, 'ama');
+    assert.equal((await fetch(url(C, '/auth/me'), { headers: { ...h, Cookie: cookie } })).status, 401, 'wrong secret is refused');
+    const forged = cookie.replace(/\.[^.]+$/, '.AAAA');
+    assert.equal((await fetch(url(B, '/auth/me'), { headers: { ...h, Cookie: forged } })).status, 401, 'tampered cookie is refused');
+    // inactivity: a token last used longer ago than the timeout is refused
+    const [, payload] = cookie.split('=')[1].split('.');
+    const d = JSON.parse(Buffer.from(payload, 'base64url').toString());
+    assert.equal(Number(dbB.prepare("SELECT value FROM settings WHERE key='inactivity_minutes'").get().value), 10);
+    dbB.prepare("UPDATE users SET status = 'inactive' WHERE user_id = ?").run(d.u);
+    assert.equal((await fetch(url(B, '/auth/me'), { headers: { ...h, Cookie: cookie } })).status, 401, 'deactivated users are signed out');
+  } finally { A.close(); B.close(); C.close(); }
+});

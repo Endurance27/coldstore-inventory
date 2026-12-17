@@ -11,7 +11,7 @@ const db = open(file);
 const demo = process.env.SEED_DEMO !== '0';
 if (seed(db, { demo }) && demo) seedDemoSales(db);
 
-const app = createApp(db, { secureCookies: process.env.SECURE_COOKIES === '1' });
+const app = createApp(db, { secureCookies: process.env.SECURE_COOKIES === '1', sessionSecret: process.env.SESSION_SECRET || null });
 app.set('trust proxy', process.env.TRUST_PROXY === '1');
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => console.log(`CISMS running at http://localhost:${port}  (database: ${file})`));

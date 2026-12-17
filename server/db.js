@@ -105,7 +105,7 @@ const DEFAULT_SETTINGS = {
   business_phone: '024-759-1935 / 059-779-9124',
   receipt_footer: 'Thank you for your patronage!',
   currency_symbol: 'GH₵',
-  inactivity_minutes: '15',
+  inactivity_minutes: '10',
   timezone: 'Africa/Accra',
   payment_methods: JSON.stringify({ cash: true, momo: true, card: true, bank: false }),
 };
@@ -141,6 +141,11 @@ function open(file) {
     db.prepare("UPDATE settings SET value = ? WHERE key = 'business_name'").run(DEFAULT_SETTINGS.business_name);
     db.prepare("UPDATE settings SET value = ? WHERE key = 'business_phone' AND value = ''").run(DEFAULT_SETTINGS.business_phone);
   }
+  // The auto sign-out default moved from 15 to 10 minutes; update databases still on the old default (once).
+  if (!db.prepare("SELECT 1 FROM settings WHERE key = 'm_timeout10'").get()) {
+    db.prepare("UPDATE settings SET value = '10' WHERE key = 'inactivity_minutes' AND value = '15'").run();
+    db.prepare("INSERT INTO settings (key, value) VALUES ('m_timeout10', '1')").run();
+  }
   return db;
 }
 
@@ -165,18 +170,18 @@ function getSettings(db) {
 
 // ---------- seeding ----------
 const SAMPLE_PRODUCTS = [
-  // name, category, unit, price GH₵, stock, min
-  ['Whole Chicken', 'Chicken', 'kg', 42, 185, 30], ['Chicken Breast', 'Chicken', 'kg', 56, 12, 30],
-  ['Chicken Wings', 'Chicken', 'kg', 34, 78, 20], ['Chicken Thigh', 'Chicken', 'kg', 36, 62, 20],
-  ['Chicken Drumsticks', 'Chicken', 'kg', 30, 95, 20], ['Gizzard', 'Chicken', 'kg', 24, 44, 10],
-  ['Turkey', 'Chicken', 'kg', 82, 28, 10], ['Turkey Wings', 'Chicken', 'kg', 46, 40, 10], ['Turkey Tail', 'Chicken', 'kg', 28, 55, 10],
-  ['Beef Steak', 'Beef', 'kg', 95, 68, 15], ['Beef Mince Extra Lean', 'Beef', 'kg', 70, 94, 15], ['Beef Chunks', 'Beef', 'kg', 76, 58, 15],
-  ['Beef Ribs', 'Beef', 'kg', 64, 40, 10], ['Cow Leg', 'Beef', 'kg', 48, 36, 10], ['Tripe', 'Beef', 'kg', 38, 25, 10],
-  ['Beef Liver', 'Beef', 'kg', 52, 18, 8], ['Corned Beef', 'Beef', 'piece', 22, 60, 12],
-  ['Tilapia Fillet Frozen', 'Seafood', 'kg', 58, 8, 10], ['Tuna Steak', 'Seafood', 'kg', 88, 3, 5], ['Mackerel (Titus)', 'Seafood', 'carton', 650, 14, 4],
-  ['Herrings', 'Seafood', 'kg', 32, 70, 15], ['Salmon', 'Seafood', 'kg', 160, 12, 4], ['Prawns', 'Seafood', 'kg', 120, 20, 5],
-  ['Pork Chops', 'Pork', 'kg', 62, 30, 8], ['Pork Ribs', 'Pork', 'kg', 58, 26, 8], ['Pork Sausages', 'Pork', 'pack', 30, 50, 10],
-  ['Goat Meat', 'Goat', 'kg', 90, 22, 6], ['Mutton', 'Goat', 'kg', 85, 15, 6],
+  // name, category, unit, price GH₵, stock, min — the range Ghanaian cold stores commonly carry
+  ['Whole Chicken', 'Chicken', 'kg', 45, 160, 30], ['Broiler Chicken', 'Chicken', 'piece', 85, 40, 10],
+  ['Chicken Wings', 'Chicken', 'kg', 38, 90, 20], ['Chicken Thighs', 'Chicken', 'kg', 40, 70, 20],
+  ['Chicken Legs', 'Chicken', 'kg', 36, 85, 20], ['Chicken Breast', 'Chicken', 'kg', 55, 14, 25],
+  ['Chicken Drumsticks', 'Chicken', 'kg', 38, 95, 20], ['Chicken Back', 'Chicken', 'kg', 20, 60, 15],
+  ['Chicken Gizzard', 'Chicken', 'kg', 30, 9, 10],
+  ['Chicken Breast (Carton)', 'Chicken', 'carton', 520, 12, 3], ['Chicken Wings (Carton)', 'Chicken', 'carton', 380, 15, 4],
+  ['Whole Chicken (Carton)', 'Chicken', 'carton', 450, 10, 3],
+  ['Beef', 'Beef', 'kg', 95, 80, 15], ['Cow Skin (Wele)', 'Beef', 'kg', 45, 35, 10], ['Cow Foot', 'Beef', 'kg', 55, 0, 8],
+  ['Goat Meat', 'Goat', 'kg', 110, 30, 8], ['Mutton', 'Goat', 'kg', 100, 22, 6],
+  ['Panla', 'Fish', 'kg', 40, 70, 15], ['Tilapia', 'Fish', 'kg', 50, 55, 15], ['Mackerel', 'Fish', 'kg', 45, 65, 15],
+  ['Red Fish', 'Fish', 'kg', 60, 7, 10],
 ];
 
 function seed(db, { demo = true, log = console.log } = {}) {

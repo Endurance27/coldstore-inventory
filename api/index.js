@@ -11,6 +11,6 @@ const db = open(process.env.DB_FILE || '/tmp/cisms.db');
 const demo = process.env.SEED_DEMO !== '0';
 if (seed(db, { demo, log: () => {} }) && demo) seedDemoSales(db);
 
-const app = createApp(db, { secureCookies: true });
+const app = createApp(db, { secureCookies: true, sessionSecret: process.env.SESSION_SECRET || null });
 app.set('trust proxy', true);
 module.exports = app;

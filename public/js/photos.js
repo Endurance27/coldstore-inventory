@@ -1,6 +1,10 @@
 // Real photos in /img/photos/<key>.jpg, from Unsplash (free to use under the Unsplash License).
 // Remove a key to fall back to the built-in drawing.
 export const PHOTOS = {
+  'tilapia': { by: 'Unsplash', url: 'https://unsplash.com' },
+  'redfish': { by: 'Unsplash', url: 'https://unsplash.com' },
+  'panla': { by: 'Unsplash', url: 'https://unsplash.com' },
+  'mackerel': { by: 'Unsplash', url: 'https://unsplash.com' },
   'beef': { by: 'Unsplash', url: 'https://unsplash.com' },
   'breast': { by: 'Unsplash', url: 'https://unsplash.com' },
   'carton': { by: 'Unsplash', url: 'https://unsplash.com' },

@@ -44,6 +44,10 @@ rm -rf data && SEED_DEMO=0 ADMIN_PASSWORD='choose-a-strong-one' npm start
 
 Business name, receipt details, payment methods and the auto-logout period are set in **Settings**.
 
+### Deploying on Vercel: set SESSION_SECRET
+
+Vercel runs the app on several servers at once, and each one has its own temporary copy of the database. Set a `SESSION_SECRET` environment variable (any long random string, for example from `openssl rand -hex 32`) in the Vercel project settings. Sign-ins then work on every server instead of signing people out at random. Data such as sales still differs between servers until the app uses a shared database.
+
 ### Tests
 
 ```bash
