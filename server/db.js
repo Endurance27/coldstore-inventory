@@ -180,13 +180,13 @@ const SAMPLE_PRODUCTS = [
   ['Chicken Wings', 'Chicken', 'kg', 38, 90, 20], ['Chicken Thighs', 'Chicken', 'kg', 40, 70, 20],
   ['Chicken Legs', 'Chicken', 'kg', 36, 85, 20], ['Chicken Breast', 'Chicken', 'kg', 55, 14, 25],
   ['Chicken Drumsticks', 'Chicken', 'kg', 38, 95, 20], ['Chicken Back', 'Chicken', 'kg', 20, 60, 15],
-  ['Chicken Gizzard', 'Chicken', 'kg', 30, 9, 10],
+  ['Chicken Gizzard', 'Chicken', 'kg', 30, 9, 10], ['Chicken Intestines', 'Chicken', 'kg', 25, 30, 8],
   ['Chicken Breast (Carton)', 'Chicken', 'carton', 520, 12, 3], ['Chicken Wings (Carton)', 'Chicken', 'carton', 380, 15, 4],
   ['Whole Chicken (Carton)', 'Chicken', 'carton', 450, 10, 3],
-  ['Beef', 'Beef', 'kg', 95, 80, 15], ['Cow Skin (Wele)', 'Beef', 'kg', 45, 35, 10], ['Cow Foot', 'Beef', 'kg', 55, 0, 8],
+  ['Beef', 'Beef', 'kg', 95, 80, 15], ['Cow Skin (Wele)', 'Beef', 'kg', 45, 35, 10], ['Cow Foot (Kotoje)', 'Beef', 'kg', 55, 0, 8], ['Towel (Tripe)', 'Beef', 'kg', 50, 25, 8],
   ['Goat Meat', 'Goat', 'kg', 110, 30, 8], ['Mutton', 'Goat', 'kg', 100, 22, 6],
   ['Panla', 'Fish', 'kg', 40, 70, 15], ['Tilapia', 'Fish', 'kg', 50, 55, 15], ['Mackerel', 'Fish', 'kg', 45, 65, 15],
-  ['Red Fish', 'Fish', 'kg', 60, 7, 10],
+  ['Red Fish', 'Fish', 'kg', 60, 7, 10], ['Salmon', 'Fish', 'kg', 65, 40, 10],
 ];
 
 function seed(db, { demo = true, log = console.log } = {}) {

@@ -98,10 +98,10 @@ export const photoCredit = (key) => PHOTOS[key] || null;
 // Built-in artwork matched on the product name (first match wins); falls back to the category picture.
 const ART = [
   [/turkey.*tail|\btail\b/, 'tail'], [/turkey.*wing|\bwing/, 'wings'], [/turkey/, 'turkey'], [/whole.*(chicken|bird)|\bbroiler|\bhen\b/, 'whole-chicken'],
-  [/breast/, 'breast'], [/thigh/, 'thigh'], [/drum|chicken leg|leg quarter/, 'drumstick'], [/gizzard|heart|chicken back|\bback\b|neck/, 'chicken'],
+  [/breast/, 'breast'], [/thigh|drum|chicken leg|leg quarter/, 'legs'], [/gizzard/, 'gizzard'], [/heart|chicken back|\bback\b|neck|intestine/, 'chicken'],
   [/mince|minced|ground/, 'mince'], [/pork.*rib|rib.*pork/, 'pork-ribs'], [/\bribs?\b/, 'ribs'], [/chunk|cube|stew|diced/, 'chunks'],
-  [/cow ?(leg|foot)|shank|hock|trotter|wele|cow ?skin|tripe|towel|liver|kidney/, 'beef'], [/corned|tin|can\b/, 'corned'], [/steak/, 'steak'],
-  [/tilapia/, 'tilapia'], [/mackerel|titus/, 'mackerel'], [/red ?fish|snapper/, 'redfish'], [/panla|hake|whiting/, 'panla'],
+  [/wele|cow ?skin|ponmo/, 'wele'], [/kotoje|kotodwe|cow ?(leg|foot|feet)|shank|hock|trotter/, 'cowfoot'], [/tripe|towel/, 'towel'], [/liver|kidney/, 'beef'], [/corned|tin|can\b/, 'corned'], [/steak/, 'steak'],
+  [/tilapia/, 'tilapia'], [/mackerel|titus|k?w?panla|kpanla|horse mackerel/, 'mackerel'], [/red ?fish|snapper/, 'redfish'], [/hake|whiting/, 'panla'],
   [/tuna/, 'tuna'], [/salmon/, 'salmon'], [/prawn|shrimp|lobster/, 'prawn'], [/herring|sardine|anchov/, 'herring'], [/fillet/, 'fillet'],
   [/carton|box/, 'carton'], [/chop/, 'chops'], [/sausage|hot ?dog|bacon/, 'sausage'], [/mutton|lamb/, 'mutton'], [/goat/, 'goat'],
 ];
