@@ -1,35 +1,40 @@
 // Product management (SRS §7, §8, §11): add, edit, set price, deactivate/delete, price history.
 import { state, api, html, icon, mount, $, on, toast, openModal, bindForm, confirmDialog, fmtMoney, fmtQtyUnit, fmtDateTime, catIcon, thumb, catImage, productImage, productArt, stockPill, isDecimalUnit, downloadCSV } from '../core.js';
 import { refreshLowCount } from '../app.js';
+import { updateItem } from '../updates.js';
 
 let products = [];
 const f = { q: '', category: '', status: 'active' };
 
+const isAdmin = () => state.user.role === 'admin';
+
 export async function render(root) {
+  if (!isAdmin()) f.status = 'active';
   mount(root, html`<div class="page">
-    <div class="page-head"><div><h1>Products</h1><div class="sub">Add products, set prices and minimum stock levels.</div></div>
-      <div class="page-actions"><button class="btn" id="pr-export">${icon('download')} Export</button><button class="btn primary" id="pr-add">${icon('plus')} Add product</button></div></div>
+    <div class="page-head"><div><h1>Products</h1><div class="sub">${isAdmin() ? 'Add products, set prices and minimum stock levels.' : 'Every product and price set by the administrator. Tap the clock to see what changed.'}</div></div>
+      <div class="page-actions"><button class="btn" id="pr-export">${icon('download')} Export</button>${isAdmin() ? html`<button class="btn primary" id="pr-add">${icon('plus')} Add product</button>` : ''}</div></div>
+    ${isAdmin() ? '' : html`<div class="ro-note">${icon('eye', 'sm')}<span><b>View only.</b> Only the administrator can add or change products. Every change they make is listed under <a href="#/changes">Admin changes</a>.</span></div>`}
     <div class="card">
       <div class="toolbar">
         <div class="search">${icon('search', 's')}<input class="input small" id="pr-q" type="search" placeholder="Search by name or code" value="${f.q}"></div>
         <select class="input" id="pr-cat"></select>
-        <div class="seg" id="pr-status">${['active', 'inactive', 'all'].map((s) => html`<button data-s="${s}" class="${f.status === s ? 'active' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`)}</div>
+        ${isAdmin() ? html`<div class="seg" id="pr-status">${['active', 'inactive', 'all'].map((s) => html`<button data-s="${s}" class="${f.status === s ? 'active' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`)}</div>` : ''}
       </div>
       <div class="table-wrap" id="pr-table"><div class="loading">Loading…</div></div>
     </div></div>`);
   $('#pr-q', root).addEventListener('input', (e) => { f.q = e.target.value; draw(root); });
   $('#pr-cat', root).addEventListener('change', (e) => { f.category = e.target.value; draw(root); });
-  on($('#pr-status', root), 'click', '[data-s]', (e, b) => { f.status = b.dataset.s; $('#pr-status', root).querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b)); draw(root); });
-  $('#pr-add', root).onclick = () => editProduct(root, null);
+  if (isAdmin()) on($('#pr-status', root), 'click', '[data-s]', (e, b) => { f.status = b.dataset.s; $('#pr-status', root).querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b)); draw(root); });
+  if (isAdmin()) $('#pr-add', root).onclick = () => editProduct(root, null);
   $('#pr-export', root).onclick = () => downloadCSV('products.csv', ['Code', 'Product', 'Category', 'Unit', 'Price', 'Quantity', 'Minimum stock', 'Status'],
     filtered().map((p) => [p.sku, p.product_name, p.category, p.unit, p.selling_price.toFixed(2), p.quantity, p.minimum_stock, p.status]));
-  on(root, 'click', '[data-edit]', (e, b) => editProduct(root, products.find((p) => p.product_id === Number(b.dataset.edit))));
+  if (isAdmin()) on(root, 'click', '[data-edit]', (e, b) => editProduct(root, products.find((p) => p.product_id === Number(b.dataset.edit))));
   on(root, 'click', '[data-hist]', (e, b) => priceHistory(products.find((p) => p.product_id === Number(b.dataset.hist))));
   await load(root);
 }
 
 async function load(root) {
-  products = await api('/products', { query: { include_inactive: 1 } });
+  products = await api('/products', { query: isAdmin() ? { include_inactive: 1 } : {} });
   const cats = [...new Set(products.map((p) => p.category))].sort();
   mount($('#pr-cat', root), html`<option value="">All categories</option>${cats.map((c) => html`<option ${f.category === c ? 'selected' : ''}>${c}</option>`)}`);
   draw(root);
@@ -41,7 +46,7 @@ function filtered() {
 }
 function draw(root) {
   const list = filtered();
-  mount($('#pr-table', root), list.length ? html`<table class="t"><thead><tr><th>Product</th><th class="hide-sm">Category</th><th class="r">Price</th><th class="r">In stock</th><th class="r hide-sm">Min. level</th><th>Status</th><th></th></tr></thead>
+  mount($('#pr-table', root), list.length ? html`<table class="t"><thead><tr><th>Product</th><th class="hide-sm">Category</th><th class="r">Price</th><th class="r">In stock</th><th class="r hide-sm">Min. level</th><th>Status</th><th class="hide-sm">Last updated</th><th></th></tr></thead>
     <tbody>${list.map((p) => html`<tr>
       <td><div class="prod">${thumb(p)}<div><div style="font-weight:600">${p.product_name}</div><div class="muted num" style="font-size:12.5px">${p.sku} · per ${p.unit}</div></div></div></td>
       <td class="hide-sm">${p.category}</td>
@@ -49,7 +54,8 @@ function draw(root) {
       <td class="r num">${fmtQtyUnit(p.quantity, p.unit)}</td>
       <td class="r num hide-sm muted">${fmtQtyUnit(p.minimum_stock, p.unit)}</td>
       <td>${stockPill(p)}</td>
-      <td><div class="row-actions"><button class="btn sm ghost" data-hist="${p.product_id}" title="Price history">${icon('history', 'sm')}</button><button class="btn sm" data-edit="${p.product_id}">${icon('edit', 'sm')} Edit</button></div></td>
+      <td class="hide-sm muted num" style="white-space:nowrap">${fmtDateTime(p.updated_at)}</td>
+      <td><div class="row-actions"><button class="btn sm ghost" data-hist="${p.product_id}" title="History of changes">${icon('history', 'sm')}<span class="hide-sm">${isAdmin() ? '' : 'History'}</span></button>${isAdmin() ? html`<button class="btn sm" data-edit="${p.product_id}">${icon('edit', 'sm')} Edit</button>` : ''}</div></td>
     </tr>`)}</tbody></table>` : html`<div class="empty">${icon('box', 'lg')}<p>No products found.</p></div>`);
 }
 
@@ -181,10 +187,12 @@ function resizeImage(file, max) {
 }
 
 async function priceHistory(p) {
-  const rows = await api(`/products/${p.product_id}/price-history`);
+  const [rows, ups] = await Promise.all([api(`/products/${p.product_id}/price-history`), api('/updates', { query: { product_id: p.product_id, limit: 100 } })]);
   openModal({
-    title: `Price history · ${p.product_name}`,
-    body: html`<table class="t"><thead><tr><th>When</th><th class="r">Old</th><th class="r">New</th><th>By</th></tr></thead><tbody>
+    title: `History · ${p.product_name}`,
+    body: html`<h4 class="al-h" style="margin-top:0">Changes by the administrator</h4>
+      ${ups.length ? html`<ul class="upd-list compact">${ups.map(updateItem)}</ul>` : html`<p class="muted">No changes recorded yet.</p>`}
+      <h4 class="al-h">Price history</h4><table class="t"><thead><tr><th>When</th><th class="r">Old</th><th class="r">New</th><th>By</th></tr></thead><tbody>
       ${rows.map((r) => html`<tr><td class="num">${fmtDateTime(r.changed_at)}</td><td class="r num muted">${r.old_price == null ? '—' : fmtMoney(r.old_price)}</td><td class="r num" style="font-weight:600">${fmtMoney(r.new_price)}</td><td>${r.user_name || ''}</td></tr>`)}
     </tbody></table>`,
     foot: html`<button class="btn primary" data-close>Close</button>`,

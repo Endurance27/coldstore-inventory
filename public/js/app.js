@@ -1,20 +1,22 @@
 // App shell: authentication, role-based navigation, routing and inactivity logout.
 import { state, api, html, icon, mount, $, on, toast, bindForm, initials, setUnauthorizedHandler, openModal } from './core.js';
+import { alerts, checkAlerts, startAlerts, stopAlerts, onAlerts, bellButton, openBell } from './updates.js';
 
 const VIEWS = {
   overview: { label: 'Overview', icon: 'home', roles: ['admin'], load: () => import('./views/dashboard.js') },
   sell: { label: 'Sell', icon: 'basket', roles: ['admin', 'cashier'], load: () => import('./views/pos.js') },
   sales: { label: 'Sales', cashierLabel: 'My sales', icon: 'receipt', roles: ['admin', 'cashier'], load: () => import('./views/sales.js') },
-  products: { label: 'Products', icon: 'box', roles: ['admin'], load: () => import('./views/products.js') },
-  inventory: { label: 'Inventory', icon: 'boxes', roles: ['admin'], load: () => import('./views/inventory.js') },
+  products: { label: 'Products', icon: 'box', roles: ['admin', 'cashier'], load: () => import('./views/products.js') },
+  inventory: { label: 'Inventory', icon: 'boxes', roles: ['admin', 'cashier'], load: () => import('./views/inventory.js') },
+  myreport: { label: 'My report', icon: 'fileText', roles: ['cashier'], load: () => import('./views/myreport.js') },
   reports: { label: 'Reports', icon: 'chart', roles: ['admin'], load: () => import('./views/reports.js') },
+  changes: { label: 'Change log', cashierLabel: 'Admin changes', icon: 'history', roles: ['admin', 'cashier'], load: () => import('./views/changes.js') },
   staff: { label: 'Staff', icon: 'users', roles: ['admin'], load: () => import('./views/staff.js') },
   settings: { label: 'Settings', icon: 'settings', roles: ['admin'], load: () => import('./views/settings.js') },
 };
-const MOBILE_TABS = { admin: ['overview', 'sell', 'inventory'], cashier: ['sell', 'sales'] };
+const MOBILE_TABS = { admin: ['overview', 'sell', 'inventory'], cashier: ['sell', 'sales', 'inventory'] };
 const app = $('#app');
 let cleanup = null;
-let lowCount = 0;
 
 const homeFor = (u) => (u.role === 'admin' ? 'overview' : 'sell');
 const allowed = (name) => VIEWS[name] && VIEWS[name].roles.includes(state.user.role);
@@ -24,7 +26,7 @@ const labelOf = (name) => (state.user.role === 'cashier' && VIEWS[name].cashierL
 async function boot() {
   setUnauthorizedHandler((msg, code) => {
     if (code === 'must_change_password') return showChangePassword(true);
-    if (state.user) { state.user = null; stopIdle(); showLogin(msg || 'Your session has ended. Please sign in again.'); }
+    if (state.user) { state.user = null; stopIdle(); stopAlerts(); showLogin(msg || 'Your session has ended. Please sign in again.'); }
   });
   try {
     const me = await api('/auth/me');
@@ -86,6 +88,8 @@ function start() {
   if (state.user.must_change_password) return showChangePassword(true);
   renderShell();
   startIdle();
+  startAlerts();
+  onAlerts(() => { const cur = (location.hash.match(/^#\/(\w+)/) || [])[1]; if ($('#side-nav')) updateNav(allowed(cur) ? cur : homeFor(state.user)); });
   window.onhashchange = route;
   route();
 }
@@ -93,7 +97,7 @@ function start() {
 export async function logout(message) {
   try { await api('/auth/logout', { method: 'POST' }); } catch {}
   state.user = null; state.cart = [];
-  stopIdle();
+  stopIdle(); stopAlerts();
   location.hash = '';
   showLogin(message);
 }
@@ -145,7 +149,8 @@ function stopIdle() {
 function navItem(name, active) {
   const v = VIEWS[name];
   return html`<a class="nav-item ${active ? 'active' : ''}" href="#/${name}" data-nav="${name}">${icon(v.icon)}<span>${labelOf(name)}</span>
-    ${name === 'inventory' && lowCount ? html`<span class="nav-badge">${lowCount}</span>` : ''}</a>`;
+    ${name === 'inventory' && alerts.out.length + alerts.low.length ? html`<span class="nav-badge ${alerts.out.length ? 'red' : ''}">${alerts.out.length + alerts.low.length}</span>` : ''}
+    ${name === 'changes' && alerts.unseen ? html`<span class="nav-badge teal">${alerts.unseen}</span>` : ''}</a>`;
 }
 function renderShell() {
   const u = state.user;
@@ -153,6 +158,7 @@ function renderShell() {
   mount(app, html`<div class="shell">
     <aside class="sidebar" aria-label="Main navigation">
       <div class="brand"><div class="logo">${icon('snowflake')}</div><div class="brand-txt"><b>${state.settings.business_name}</b><small>Inventory &amp; Sales</small></div></div>
+      <div id="bell-slot" class="bell-slot"></div>
       <div class="nav-label">Menu</div>
       <nav id="side-nav" style="display:contents">${names.map((n) => navItem(n))}</nav>
       <div class="sidebar-foot">
@@ -161,7 +167,7 @@ function renderShell() {
         <button class="icon-btn" id="logout-btn" title="Sign out" aria-label="Sign out">${icon('logout')}</button>
       </div>
     </aside>
-    <header class="mobile-top"><div class="logo">${icon('snowflake')}</div><h1 id="m-title"></h1>
+    <header class="mobile-top"><div class="logo">${icon('snowflake')}</div><h1 id="m-title"></h1><span id="bell-slot-m"></span>
       <button class="avatar ${u.role === 'cashier' ? 'teal' : ''}" id="acct-btn-m" title="${u.name}">${initials(u.name)}</button></header>
     <main class="main" id="view"></main>
     <nav class="bottom-nav" id="bottom-nav" aria-label="Main navigation"></nav>
@@ -170,7 +176,7 @@ function renderShell() {
   $('#acct-btn').onclick = accountMenu;
   $('#acct-btn-m').onclick = accountMenu;
   on($('#bottom-nav'), 'click', '[data-more]', moreMenu);
-  refreshLowCount();
+  on($('.shell'), 'click', '.bell', () => openBell());
 }
 function updateNav(current) {
   const names = Object.keys(VIEWS).filter(allowed);
@@ -178,18 +184,13 @@ function updateNav(current) {
   const tabs = MOBILE_TABS[state.user.role];
   const inMore = !tabs.includes(current);
   mount($('#bottom-nav'), html`${tabs.map((n) => navItem(n, n === current))}
-    <button class="nav-item ${inMore && state.user.role === 'admin' ? 'active' : ''}" data-more>${icon(state.user.role === 'admin' ? 'menu' : 'user')}<span>${state.user.role === 'admin' ? 'More' : 'Account'}</span></button>`);
+    <button class="nav-item ${inMore ? 'active' : ''}" data-more>${icon('menu')}<span>More</span></button>`);
   $('#m-title').textContent = labelOf(current);
+  mount($('#bell-slot'), html`${bellButton('bell-d')}<span class="bell-lbl">${alerts.out.length ? html`<b class="red">${alerts.out.length} out</b>` : ''}${alerts.out.length && alerts.low.length ? ' · ' : ''}${alerts.low.length ? html`<b class="low">${alerts.low.length} low</b>` : ''}${!alerts.out.length && !alerts.low.length ? 'Stock is healthy' : ''}</span>`);
+  mount($('#bell-slot-m'), bellButton('bell-m'));
 }
-export async function refreshLowCount() {
-  if (state.user?.role !== 'admin') return;
-  try {
-    const ps = await api('/products');
-    lowCount = ps.filter((p) => p.stock_status !== 'ok').length;
-    const cur = (location.hash.match(/^#\/(\w+)/) || [])[1];
-    if ($('#side-nav')) updateNav(allowed(cur) ? cur : homeFor(state.user));
-  } catch {}
-}
+/** Re-check stock alerts now (after a sale, a stock change or a product edit). */
+export async function refreshLowCount() { await checkAlerts(); }
 
 function accountMenu() {
   const u = state.user;
@@ -203,8 +204,7 @@ function accountMenu() {
   $('#am-out', m.el).onclick = () => { m.close(); logout(); };
 }
 function moreMenu() {
-  if (state.user.role !== 'admin') return accountMenu();
-  const extra = Object.keys(VIEWS).filter((n) => allowed(n) && !MOBILE_TABS.admin.includes(n));
+  const extra = Object.keys(VIEWS).filter((n) => allowed(n) && !MOBILE_TABS[state.user.role].includes(n));
   const m = openModal({
     title: 'More', size: 'narrow',
     body: html`<div class="more-list">${extra.map((n) => html`<button data-go="${n}">${icon(VIEWS[n].icon)} ${labelOf(n)}</button>`)}

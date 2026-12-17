@@ -9,7 +9,7 @@ const names = {
   alert:'triangle-alert', clock:'clock', cash:'banknote', phone:'smartphone', card:'credit-card', bank:'landmark', printer:'printer',
   trending:'trending-up', wallet:'wallet', packagePlus:'package-plus', menu:'menu', key:'key-round', history:'history', download:'download',
   ban:'ban', undo:'undo-2', tag:'tag', shield:'shield-check', eye:'eye', filter:'filter', calendar:'calendar', layers:'layers', ham:'ham', milk:'milk', list:'list',
-  camera:'camera', image:'image', sparkles:'sparkles', thermo:'thermometer-snowflake', truck:'truck', zap:'zap', lock:'lock', arrowRight:'arrow-right', star:'star', activity:'activity'
+  camera:'camera', image:'image', sparkles:'sparkles', thermo:'thermometer-snowflake', truck:'truck', zap:'zap', lock:'lock', arrowRight:'arrow-right', star:'star', activity:'activity', bell:'bell', bellRing:'bell-ring', fileText:'file-text', packageX:'package-x', swap:'arrow-right-left', refresh:'refresh-cw'
 };
 const out = {};
 for (const [k, file] of Object.entries(names)) {

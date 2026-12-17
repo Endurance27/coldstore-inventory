@@ -255,7 +255,7 @@ function createApp(db, { secureCookies = false } = {}) {
       db.prepare('INSERT INTO price_history (product_id, old_price, new_price, user_id, changed_at) VALUES (?, NULL, ?, ?, ?)').run(lastInsertRowid, d.selling_price, req.user.user_id, now);
       return lastInsertRowid;
     });
-    audit(req.user.user_id, 'product_created', { product_id: Number(id), name: d.product_name });
+    audit(req.user.user_id, 'product_created', { product_id: Number(id), name: d.product_name, unit: d.unit, price: money(d.selling_price), quantity: qty(q), minimum_stock: qty(d.minimum_stock) });
     res.status(201).json(productOut(db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id)));
   });
 
@@ -275,11 +275,16 @@ function createApp(db, { secureCookies = false } = {}) {
         .run(d.sku, d.product_name, d.category, d.unit, d.selling_price, d.minimum_stock, status, now, id);
       if (d.selling_price !== p.selling_price) {
         db.prepare('INSERT INTO price_history (product_id, old_price, new_price, user_id, changed_at) VALUES (?,?,?,?,?)').run(id, p.selling_price, d.selling_price, req.user.user_id, now);
-        audit(req.user.user_id, 'price_changed', { product_id: id, name: d.product_name, old: money(p.selling_price), new: money(d.selling_price) });
       }
-      if (status !== p.status) audit(req.user.user_id, status === 'active' ? 'product_activated' : 'product_deactivated', { product_id: id, name: d.product_name });
     });
-    audit(req.user.user_id, 'product_updated', { product_id: id, name: d.product_name });
+    // record exactly what changed (old -> new) so cashiers can see it in "Admin changes"
+    const changes = [];
+    const fmt = (k, v) => (k === 'selling_price' ? money(v) : k === 'minimum_stock' ? qty(v) : v);
+    for (const [k, label] of [['product_name', 'Name'], ['category', 'Category'], ['unit', 'Unit'], ['selling_price', 'Price'], ['minimum_stock', 'Minimum stock'], ['sku', 'Code']]) {
+      if (d[k] !== p[k]) changes.push({ field: label, from: fmt(k, p[k]), to: fmt(k, d[k]) });
+    }
+    if (status !== p.status) changes.push({ field: 'Status', from: p.status, to: status });
+    if (changes.length) audit(req.user.user_id, 'product_updated', { product_id: id, name: d.product_name, unit: d.unit, changes });
     res.json(productOut(db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id)));
   });
 
@@ -334,7 +339,7 @@ function createApp(db, { secureCookies = false } = {}) {
     res.json(productOut(db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id)));
   });
 
-  app.get('/api/products/:id/price-history', adminOnly, (req, res) => {
+  app.get('/api/products/:id/price-history', (req, res) => {
     res.json(db.prepare(`SELECT h.*, u.name AS user_name FROM price_history h LEFT JOIN users u ON u.user_id = h.user_id WHERE product_id = ? ORDER BY h.id DESC`)
       .all(Number(req.params.id)).map((h) => ({ ...h, old_price: h.old_price == null ? null : money(h.old_price), new_price: money(h.new_price) })));
   });
@@ -343,11 +348,12 @@ function createApp(db, { secureCookies = false } = {}) {
   app.post('/api/products/:id/stock', adminOnly, (req, res) => {
     const id = Number(req.params.id);
     const r = S.adjustStock(db, { productId: id, userId: req.user.user_id, type: req.body.type, quantity: req.body.quantity, reason: req.body.reason });
-    audit(req.user.user_id, 'stock_adjusted', { product_id: id, type: req.body.type, delta: qty(r.delta), reason: req.body.reason || null });
+    const pn = db.prepare('SELECT product_name, unit FROM products WHERE product_id = ?').get(id);
+    audit(req.user.user_id, 'stock_adjusted', { product_id: id, name: pn.product_name, unit: pn.unit, type: req.body.type, delta: qty(r.delta), before: qty(r.before), after: qty(r.after), reason: req.body.reason || null });
     res.json(productOut(db.prepare(`SELECT ${PCOLS} FROM products WHERE product_id = ?`).get(id)));
   });
 
-  app.get('/api/stock/movements', adminOnly, (req, res) => {
+  app.get('/api/stock/movements', (req, res) => {
     const where = []; const args = [];
     if (req.query.product_id) { where.push('t.product_id = ?'); args.push(Number(req.query.product_id)); }
     if (req.query.type) { where.push('t.transaction_type = ?'); args.push(String(req.query.type)); }
@@ -417,6 +423,8 @@ function createApp(db, { secureCookies = false } = {}) {
       return res.json({
         date: d, my_sales_today: money(t.t), my_transactions_today: t.n,
         available_products: db.prepare("SELECT COUNT(*) c FROM products WHERE status='active' AND quantity > 0").get().c,
+        out_of_stock: db.prepare("SELECT COUNT(*) c FROM products WHERE status='active' AND quantity <= 0").get().c,
+        low_stock: db.prepare("SELECT COUNT(*) c FROM products WHERE status='active' AND quantity > 0 AND quantity <= minimum_stock").get().c,
         recent: recent.map(saleOut),
       });
     }
@@ -503,6 +511,52 @@ function createApp(db, { secureCookies = false } = {}) {
       opening: qty(r.current - r.since_from), received: qty(r.received), sold: qty(r.sold), returned: qty(r.returned),
       written_off: qty(r.written_off), corrections: qty(r.corrections), closing: qty(r.current - r.since_to),
     })) });
+  });
+
+  // ---------- transparency: what the administrator changed (visible to every signed-in user) ----------
+  const UPDATE_ACTIONS = ['product_created', 'product_updated', 'product_deleted', 'product_photo_changed', 'product_photo_removed', 'stock_adjusted', 'sale_voided'];
+  app.get('/api/updates', (req, res) => {
+    const limit = Math.min(Number(req.query.limit) || 100, 500);
+    const where = [`a.action IN (${UPDATE_ACTIONS.map(() => '?').join(',')})`]; const args = [...UPDATE_ACTIONS];
+    if (req.query.product_id) { where.push("json_extract(a.details, '$.product_id') = ?"); args.push(Number(req.query.product_id)); }
+    if (isDate(req.query.from)) { where.push('a.created_at >= ?'); args.push(req.query.from); }
+    if (isDate(req.query.to)) { where.push('a.created_at < ?'); args.push(nextDay(req.query.to)); }
+    const rows = db.prepare(`SELECT a.id, a.action, a.details, a.created_at, u.name user_name, u.role user_role FROM audit_log a LEFT JOIN users u ON u.user_id = a.user_id
+      WHERE ${where.join(' AND ')} ORDER BY a.id DESC LIMIT ?`).all(...args, limit);
+    res.json(rows.map((r) => ({ ...r, details: r.details ? JSON.parse(r.details) : {} })));
+  });
+  // Stock alerts for everyone: out-of-stock and low-stock products, plus the newest admin change id (for "new" badges).
+  app.get('/api/alerts', (req, res) => {
+    const rows = db.prepare(`SELECT ${PCOLS} FROM products WHERE status='active' AND quantity <= minimum_stock ORDER BY quantity * 1.0 / MAX(minimum_stock, 1), product_name`).all().map(productOut);
+    const latest = db.prepare(`SELECT MAX(id) m FROM audit_log WHERE action IN (${UPDATE_ACTIONS.map(() => '?').join(',')})`).get(...UPDATE_ACTIONS).m || 0;
+    res.json({ out: rows.filter((p) => p.stock_status === 'out'), low: rows.filter((p) => p.stock_status === 'low'), latest_update_id: latest });
+  });
+
+  // Sales report for one cashier (a cashier always gets their own; an admin may pass cashier_id).
+  app.get('/api/reports/my-sales', (req, res) => {
+    const { from, to } = range(req);
+    const cashierId = req.user.role === 'admin' && req.query.cashier_id ? Number(req.query.cashier_id) : req.user.user_id;
+    const who = db.prepare('SELECT user_id, name, username FROM users WHERE user_id = ?').get(cashierId);
+    if (!who) throw new AppError(404, 'Staff member not found.');
+    const group = ['daily', 'weekly', 'monthly', 'yearly'].includes(req.query.group) ? req.query.group : 'daily';
+    const key = { daily: 'sale_date', weekly: "date(sale_date, '-' || ((CAST(strftime('%w', sale_date) AS INTEGER) + 6) % 7) || ' days')", monthly: 'substr(sale_date,1,7)', yearly: 'substr(sale_date,1,4)' }[group];
+    const base = "status='completed' AND cashier_id = ? AND sale_date BETWEEN ? AND ?";
+    const rows = db.prepare(`SELECT ${key} period, COUNT(*) transactions, SUM(total_amount) total,
+        SUM(CASE WHEN payment_method='cash' THEN total_amount ELSE 0 END) cash, SUM(CASE WHEN payment_method!='cash' THEN total_amount ELSE 0 END) non_cash
+      FROM sales WHERE ${base} GROUP BY period ORDER BY period`).all(cashierId, from, to);
+    const products = db.prepare(`SELECT i.product_id, i.product_name, i.unit, p.category, p.image_v, SUM(i.quantity) quantity, SUM(i.subtotal) total, COUNT(DISTINCT i.sale_id) transactions
+      FROM sale_items i JOIN sales s ON s.sale_id = i.sale_id LEFT JOIN products p ON p.product_id = i.product_id
+      WHERE s.status='completed' AND s.cashier_id = ? AND s.sale_date BETWEEN ? AND ? GROUP BY i.product_id, i.unit ORDER BY total DESC`).all(cashierId, from, to);
+    const byMethod = db.prepare(`SELECT payment_method, COUNT(*) transactions, SUM(total_amount) total FROM sales WHERE ${base} GROUP BY payment_method ORDER BY total DESC`).all(cashierId, from, to);
+    const voided = db.prepare("SELECT COUNT(*) n, COALESCE(SUM(total_amount),0) t FROM sales WHERE status='voided' AND cashier_id = ? AND sale_date BETWEEN ? AND ?").get(cashierId, from, to);
+    const tot = rows.reduce((a, r) => ({ n: a.n + r.transactions, t: a.t + r.total }), { n: 0, t: 0 });
+    res.json({
+      from, to, group, cashier: who,
+      rows: rows.map((r) => ({ ...r, total: money(r.total), cash: money(r.cash), non_cash: money(r.non_cash), average: money(r.total / r.transactions) })),
+      products: products.map((r) => ({ ...r, quantity: qty(r.quantity), total: money(r.total) })),
+      by_method: byMethod.map((r) => ({ ...r, label: S.PAYMENT_METHODS[r.payment_method], total: money(r.total) })),
+      totals: { transactions: tot.n, total: money(tot.t), average: tot.n ? money(tot.t / tot.n) : 0, voided: voided.n, voided_total: money(voided.t) },
+    });
   });
 
   // ---------- users (SRS §24) ----------

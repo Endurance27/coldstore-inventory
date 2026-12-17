@@ -81,6 +81,13 @@ Every product shows a picture on the POS, in the cart, and in the product, inven
   - Photos are stored in the database. Staff see them only when signed in.
 - **On Vercel:** uploaded photos are lost whenever the demo database resets.
 
+## Transparency between administrator and cashier
+
+- **Cashiers can view Products and Inventory, but not change them.** They see the same prices, stock levels and stock movements as the administrator. Add, edit, receive and adjust are admin-only, and the server enforces this.
+- **Admin changes** (cashier menu) / **Change log** (admin menu) lists every product added, edit (old → new values), photo change, stock adjustment (with reason and before → after) and voided sale, with who made it and when. New entries are marked NEW, and the cashier gets a notice when the administrator changes something. Each product's **History** button shows the same for one product.
+- **Stock alerts for everyone.** The bell (sidebar or top bar) shows how many products are out of stock or running low. A notice pops up at sign-in and whenever a product drops to its minimum level or runs out, for example straight after a sale. The app checks again every 45 seconds.
+- **My report** (cashier): sales for today, this week, this month, this year or any dates from the calendar. Totals are grouped by day, week, month or year, with payment methods, products sold and every receipt. **Export CSV** and **Print report** are on the page, and any receipt can be opened and reprinted for a customer.
+
 ## How the SRS is covered
 
 | SRS section | Where |

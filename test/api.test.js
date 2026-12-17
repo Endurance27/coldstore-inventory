@@ -253,6 +253,57 @@ test('product photos: admin uploads, anyone signed in views, bad files refused',
   assert.equal((await admin('DELETE', `/products/${id}/image`)).body.image_v, 0);
 });
 
+test('transparency: cashier sees admin changes, stock movements and alerts, but cannot change anything', async () => {
+  const c = client();
+  await c('POST', '/auth/login', { username: 'ama', password: 'amas-secret' });
+  const id = chicken.product_id;
+  const before = (await admin('GET', `/products/${id}`)).body;
+  await admin('PUT', `/products/${id}`, { selling_price: before.selling_price + 1, minimum_stock: 100000 });
+  await admin('POST', `/products/${id}/stock`, { type: 'damaged', quantity: 1, reason: 'Freezer test' });
+  const ups = await c('GET', '/updates');
+  assert.equal(ups.status, 200);
+  const edit = ups.body.find((u) => u.action === 'product_updated' && u.details.product_id === id);
+  assert.ok(edit, 'cashier sees the product edit');
+  const price = edit.details.changes.find((x) => x.field === 'Price');
+  assert.equal(price.from, before.selling_price);
+  assert.equal(price.to, before.selling_price + 1);
+  const adj = ups.body.find((u) => u.action === 'stock_adjusted' && u.details.product_id === id);
+  assert.equal(adj.details.reason, 'Freezer test');
+  assert.ok(adj.user_name, 'shows who made the change');
+  assert.equal((await c('GET', `/updates?product_id=${id}`)).body.every((u) => u.details.product_id === id), true);
+  assert.equal((await c('GET', '/stock/movements')).status, 200);
+  assert.equal((await c('GET', `/products/${id}/price-history`)).status, 200);
+  const al = await c('GET', '/alerts');
+  assert.ok(al.body.low.some((p) => p.product_id === id) || al.body.out.some((p) => p.product_id === id), 'product above appears in stock alerts');
+  assert.ok(al.body.latest_update_id >= adj.id);
+  // still view-only
+  assert.equal((await c('PUT', `/products/${id}`, { selling_price: 1 })).status, 403);
+  assert.equal((await c('POST', `/products/${id}/stock`, { type: 'received', quantity: 5 })).status, 403);
+  assert.equal((await c('GET', '/reports/sales')).status, 403);
+  await admin('PUT', `/products/${id}`, { minimum_stock: before.minimum_stock });
+});
+
+test('cashier report: own sales only, grouped by day/week/month/year', async () => {
+  const c = client();
+  await c('POST', '/auth/login', { username: 'ama', password: 'amas-secret' });
+  const mine = (await c('GET', '/sales?limit=1000')).body;
+  for (const group of ['daily', 'weekly', 'monthly', 'yearly']) {
+    const r = await c('GET', `/reports/my-sales?from=2000-01-01&group=${group}`);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.cashier.username, 'ama');
+    assert.equal(r.body.totals.transactions, mine.completed);
+    assert.equal(r.body.totals.total, mine.total);
+  }
+  const y = (await c('GET', '/reports/my-sales?from=2000-01-01&group=yearly')).body;
+  assert.ok(y.rows.every((x) => /^\d{4}$/.test(x.period)));
+  // a cashier cannot look at someone else's report
+  const adminId = (await admin('GET', '/auth/me')).body.user.user_id;
+  assert.equal((await c('GET', `/reports/my-sales?cashier_id=${adminId}`)).body.cashier.username, 'ama');
+  const d = (await c('GET', '/dashboard')).body;
+  assert.equal(typeof d.out_of_stock, 'number');
+  assert.equal(typeof d.low_stock, 'number');
+});
+
 test('§26.6: sessions expire after the configured inactivity period', async () => {
   const c = client();
   await admin('PUT', '/settings', { inactivity_minutes: 1 });

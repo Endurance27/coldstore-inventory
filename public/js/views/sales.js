@@ -12,12 +12,13 @@ export async function render(root) {
   const [dash, users] = await Promise.all([admin ? null : api('/dashboard'), admin ? api('/users') : []]);
 
   mount(root, html`<div class="page">
-    <div class="page-head"><div><h1>${admin ? 'Sales' : 'My sales'}</h1><div class="sub">${admin ? 'Every completed sale, with receipts.' : `Your transactions, ${state.user.name.split(' ')[0]}.`}</div></div>
-      <div class="page-actions"><button class="btn" id="sl-csv">${icon('download')} Export</button><a class="btn primary" href="#/sell">${icon('basket')} New sale</a></div></div>
-    ${dash ? html`<div class="stats three">
-      <div class="card stat"><div class="label">My sales today</div><span class="badge-ico tint-teal">${icon('cash')}</span><div class="value num">${fmtMoney(dash.my_sales_today)}</div></div>
-      <div class="card stat"><div class="label">Transactions today</div><span class="badge-ico tint-violet">${icon('receipt')}</span><div class="value num">${dash.my_transactions_today}</div></div>
-      <div class="card stat"><div class="label">Products available</div><span class="badge-ico tint-green">${icon('box')}</span><div class="value num">${dash.available_products}</div></div>
+    <div class="page-head"><div><h1>${admin ? 'Sales' : 'My sales'}</h1><div class="sub">${admin ? 'Every completed sale, with receipts.' : `Your transactions, ${state.user.name.split(' ')[0]}. Tap a sale to view or print its receipt.`}</div></div>
+      <div class="page-actions">${admin ? '' : html`<a class="btn" href="#/myreport">${icon('fileText')} My report</a>`}<button class="btn" id="sl-csv">${icon('download')} Export</button><a class="btn primary" href="#/sell">${icon('basket')} New sale</a></div></div>
+    ${dash ? html`<div class="stats four">
+      <div class="card stat s-teal"><span class="stat-ico">${icon('cash')}</span><div class="label">My sales today</div><div class="value num">${fmtMoney(dash.my_sales_today)}</div><div class="foot">${dash.my_transactions_today} transaction${dash.my_transactions_today === 1 ? '' : 's'}</div></div>
+      <div class="card stat s-green"><span class="stat-ico">${icon('box')}</span><div class="label">Products available</div><div class="value num">${dash.available_products}</div><div class="foot">In stock to sell</div></div>
+      <a class="card stat s-amber click-card" href="#/inventory"><span class="stat-ico">${icon('alert')}</span><div class="label">Running low</div><div class="value num" style="color:var(--warn)">${dash.low_stock}</div><div class="foot">At or below minimum</div></a>
+      <a class="card stat s-rose click-card" href="#/inventory"><span class="stat-ico">${icon('packageX')}</span><div class="label">Out of stock</div><div class="value num" style="color:var(--danger)">${dash.out_of_stock}</div><div class="foot">Cannot be sold</div></a>
     </div>` : ''}
     <div class="card">
       <div class="toolbar">

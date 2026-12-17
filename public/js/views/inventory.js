@@ -6,20 +6,27 @@ let products = [];
 const f = { q: '', level: 'all', tab: 'levels' };
 const TYPE_LABEL = { initial: 'Opening stock', received: 'Received', sale: 'Sale', void: 'Sale voided', damaged: 'Damaged', spoiled: 'Spoiled', correction: 'Count correction' };
 
+const isAdmin = () => state.user.role === 'admin';
+
 export async function render(root, params) {
   mount(root, html`<div class="page">
     <div class="page-head"><div><h1>Inventory</h1><div class="sub">Current stock, low-stock alerts and every stock movement.</div></div>
-      <div class="page-actions"><button class="btn" id="inv-adjust">${icon('edit')} Adjust stock</button><button class="btn primary" id="inv-receive">${icon('packagePlus')} Receive stock</button></div></div>
+      ${isAdmin() ? html`<div class="page-actions"><button class="btn" id="inv-adjust">${icon('edit')} Adjust stock</button><button class="btn primary" id="inv-receive">${icon('packagePlus')} Receive stock</button></div>`
+        : html`<div class="page-actions"><a class="btn" href="#/changes">${icon('history')} Admin changes</a></div>`}</div>
+    ${isAdmin() ? '' : html`<div class="ro-note">${icon('eye', 'sm')}<span><b>View only.</b> You see the same stock figures as the administrator. Only the administrator can receive or adjust stock, and each adjustment shows here with who did it and why.</span></div>`}
     <div class="tabs" id="inv-tabs"><button data-tab="levels">Stock levels</button><button data-tab="moves">Stock movements</button></div>
     <div id="inv-body"></div></div>`);
   on($('#inv-tabs', root), 'click', '[data-tab]', (e, b) => { f.tab = b.dataset.tab; drawTab(root); });
-  $('#inv-receive', root).onclick = () => stockDialog(root, null, 'received');
-  $('#inv-adjust', root).onclick = () => stockDialog(root, null, 'damaged');
-  on(root, 'click', '[data-receive]', (e, b) => stockDialog(root, Number(b.dataset.receive), 'received'));
-  on(root, 'click', '[data-adjust]', (e, b) => stockDialog(root, Number(b.dataset.adjust), 'damaged'));
-  products = await api('/products', { query: { include_inactive: 1 } });
+  if (isAdmin()) {
+    $('#inv-receive', root).onclick = () => stockDialog(root, null, 'received');
+    $('#inv-adjust', root).onclick = () => stockDialog(root, null, 'damaged');
+    on(root, 'click', '[data-receive]', (e, b) => stockDialog(root, Number(b.dataset.receive), 'received'));
+    on(root, 'click', '[data-adjust]', (e, b) => stockDialog(root, Number(b.dataset.adjust), 'damaged'));
+  }
+  products = await api('/products', { query: isAdmin() ? { include_inactive: 1 } : {} });
+  if (params[0] === 'low') f.level = 'low';
   drawTab(root);
-  if (params[0] === 'receive') { history.replaceState(null, '', '#/inventory'); stockDialog(root, null, 'received'); }
+  if (params[0] === 'receive' && isAdmin()) { history.replaceState(null, '', '#/inventory'); stockDialog(root, null, 'received'); }
 }
 
 function drawTab(root) {
@@ -61,7 +68,7 @@ function levelRows() {
 }
 function drawLevelTable(root) {
   const rows = levelRows();
-  mount($('#inv-table', root), rows.length ? html`<table class="t"><thead><tr><th>Product</th><th class="r">Current stock</th><th class="hide-sm" style="width:140px">Level</th><th class="r hide-sm">Minimum</th><th>Status</th><th></th></tr></thead><tbody>
+  mount($('#inv-table', root), rows.length ? html`<table class="t"><thead><tr><th>Product</th><th class="r">Current stock</th><th class="hide-sm" style="width:140px">Level</th><th class="r hide-sm">Minimum</th><th>Status</th>${isAdmin() ? html`<th></th>` : ''}</tr></thead><tbody>
     ${rows.map((p) => {
       const pct = p.minimum_stock > 0 ? Math.min(100, (p.quantity / (p.minimum_stock * 3)) * 100) : (p.quantity > 0 ? 100 : 0);
       return html`<tr><td><div class="prod">${thumb(p)}<div><div style="font-weight:600">${p.product_name}</div><div class="muted" style="font-size:12.5px">${p.sku} · ${fmtMoney(p.selling_price)}/${p.unit}</div></div></div></td>
@@ -69,7 +76,7 @@ function drawLevelTable(root) {
         <td class="hide-sm"><div class="bar-track ${p.stock_status}"><i style="width:${pct}%"></i></div></td>
         <td class="r num hide-sm muted">${fmtQtyUnit(p.minimum_stock, p.unit)}</td>
         <td>${stockPill(p)}</td>
-        <td><div class="row-actions"><button class="btn sm" data-adjust="${p.product_id}" title="Adjust">${icon('edit', 'sm')}<span class="hide-sm">Adjust</span></button><button class="btn sm primary" data-receive="${p.product_id}">${icon('plus', 'sm')}<span class="hide-sm">Receive</span></button></div></td></tr>`;
+        ${isAdmin() ? html`<td><div class="row-actions"><button class="btn sm" data-adjust="${p.product_id}" title="Adjust">${icon('edit', 'sm')}<span class="hide-sm">Adjust</span></button><button class="btn sm primary" data-receive="${p.product_id}">${icon('plus', 'sm')}<span class="hide-sm">Receive</span></button></div></td>` : ''}</tr>`;
     })}</tbody></table>` : html`<div class="empty">${icon('check', 'lg')}<p>Nothing to show.</p></div>`);
 }
 
