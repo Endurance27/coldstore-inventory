@@ -670,3 +670,33 @@ a.click-card { color: inherit; } a.click-card:hover { border-color: var(--primar
   .notice-ico { width: 30px; height: 30px; } .notice-ico .ico { width: 17px; height: 17px; }
   .notices .notice:nth-child(n+2) { display: none; }
 }
+
+/* =====================================================================
+   Page banners: every page title sits on a photo with a green → ice-blue gradient
+   ===================================================================== */
+.main { --ph-img: url("/img/photos/hero.jpg"); }
+[data-page="products"] { --ph-img: url("/img/photos/login.jpg"); }
+[data-page="sell"] { --ph-img: url("/img/photos/whole-chicken.jpg"); }
+[data-page="sales"], [data-page="myreport"] { --ph-img: url("/img/photos/other.jpg"); }
+[data-page="reports"] { --ph-img: url("/img/photos/other.jpg"); }
+[data-page="changes"] { --ph-img: url("/img/photos/mince.jpg"); }
+.page-head { position: relative; isolation: isolate; overflow: hidden; align-items: flex-end; min-height: 150px; padding: 26px 28px; border-radius: 18px; color: #fff;
+  background: linear-gradient(100deg, rgba(6, 36, 38, .94) 0%, rgba(15, 118, 110, .78) 48%, rgba(125, 211, 236, .42) 100%), var(--ph-img) center / cover;
+  box-shadow: 0 18px 40px -26px rgba(6, 40, 48, .7); }
+.page-head::after { content: ''; position: absolute; inset: auto -60px -80px auto; width: 260px; height: 260px; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, rgba(191, 234, 247, .45), transparent 65%); }
+.page-head h1 { color: #fff; font-size: 28px; letter-spacing: -.02em; }
+.page-head .sub { color: #dcf3f8; max-width: 640px; }
+.page-head .sub a { color: var(--ice); }
+.page-head .page-actions .btn:not(.primary) { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .35); color: #fff; backdrop-filter: blur(6px); }
+.page-head .page-actions .btn:not(.primary):hover { background: rgba(255, 255, 255, .24); }
+.page-head .page-actions .btn.primary { background: #fff; border-color: #fff; color: var(--primary); }
+.page-head .page-actions .btn.primary:hover:not(:disabled) { background: var(--ice-soft); }
+.pos-head { min-height: 104px; padding: 18px 22px; margin-bottom: 16px; }
+.pos-head h1 { font-size: 22px; }
+@media (max-width: 760px) {
+  .page-head { min-height: 0; padding: 18px; border-radius: 16px; }
+  .page-head h1 { display: block; font-size: 21px; }
+  .page-head .page-actions { width: 100%; } .page-head .page-actions .btn { flex: 1; }
+  .pos-head { display: none; }
+}

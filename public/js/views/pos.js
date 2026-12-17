@@ -15,6 +15,7 @@ export async function render(root) {
   loadCart();
   mount(root, html`<div class="pos">
     <section class="pos-main">
+      <div class="page-head pos-head"><div><h1>Sell</h1><div class="sub" id="pos-hello"></div></div></div>
       <div class="search">${icon('search')}<input class="input" id="pos-q" type="search" placeholder="Search products or scan a barcode" autocomplete="off" aria-label="Search products">${icon('scan', 'scan')}</div>
       <div class="chips" id="pos-chips" role="tablist"></div>
       <div class="product-grid" id="pos-grid"><div class="loading" style="grid-column:1/-1">Loading products…</div></div>
@@ -22,6 +23,8 @@ export async function render(root) {
     <aside class="cart" id="cart" aria-label="Current sale"></aside>
     <button class="cart-bar hidden" id="cart-bar"></button>
   </div>`);
+  { const h = new Date().getHours(); const first = state.user.name.split(' ')[0];
+    $('#pos-hello', root).textContent = `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, ${first} · ${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`; }
 
   const q = $('#pos-q', root);
   q.value = filter.q;

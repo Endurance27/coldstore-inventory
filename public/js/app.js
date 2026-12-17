@@ -63,7 +63,7 @@ function showLogin(message) {
         <button class="btn primary block lg login-btn" type="submit">Sign in ${icon('arrowRight')}</button>
         <div class="demo-hint"><div class="dh-title">${icon('key', 'sm')} Demo accounts <span class="muted">· tap to fill</span></div>
           <div class="dh-row"><button type="button" class="dh-acct" data-u="admin" data-p="admin123"><span class="avatar">A</span><span><b>Administrator</b><small>admin / admin123</small></span></button>
-          <button type="button" class="dh-acct" data-u="ama" data-p="cashier123"><span class="avatar teal">C</span><span><b>Cashier</b><small>ama / cashier123</small></span></button></div></div>
+          <button type="button" class="dh-acct" data-u="liberty" data-p="cashier123"><span class="avatar teal">C</span><span><b>Cashier</b><small>liberty / cashier123</small></span></button></div></div>
         <p class="login-foot">${icon('shield', 'sm')} Secured session · auto sign-out when idle</p>
       </form>
     </section>
@@ -226,6 +226,7 @@ async function route() {
   document.title = `${labelOf(name)} · ${state.settings.business_name}`;
   // fresh container per route so delegated listeners from the previous view never pile up
   const view = $('#view').cloneNode(false);
+  view.dataset.page = name; // lets each page pick its banner photo
   $('#view').replaceWith(view);
   mount(view, html`<div class="loading">Loading…</div>`);
   try {

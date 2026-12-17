@@ -17,12 +17,12 @@ npm start
 
 Open http://localhost:3000.
 
-On first start the system creates demo data: 28 products, a week of sample sales and these accounts:
+On first start the system creates demo data: 21 products, a week of sample sales and these accounts:
 
 | Role | Username | Password |
 |---|---|---|
 | Administrator | `admin` | `admin123` |
-| Cashier | `ama` | `cashier123` |
+| Cashier | `liberty` (Liberty Ifya) | `cashier123` |
 | Cashier | `john` | `cashier123` |
 
 **Before going live**, start with an empty database and your own admin password:

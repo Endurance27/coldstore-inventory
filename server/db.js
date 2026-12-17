@@ -141,6 +141,11 @@ function open(file) {
     db.prepare("UPDATE settings SET value = ? WHERE key = 'business_name'").run(DEFAULT_SETTINGS.business_name);
     db.prepare("UPDATE settings SET value = ? WHERE key = 'business_phone' AND value = ''").run(DEFAULT_SETTINGS.business_phone);
   }
+  // Demo accounts were renamed (admin: Dominic Danso, cashier: Liberty Ifya); update older demo databases.
+  db.prepare("UPDATE users SET name = 'Dominic Danso' WHERE username = 'admin' AND name = 'Kofi Mensah'").run();
+  if (!db.prepare("SELECT 1 FROM users WHERE username = 'liberty'").get()) {
+    db.prepare("UPDATE users SET name = 'Liberty Ifya', username = 'liberty' WHERE username = 'ama' AND name = 'Ama Owusu'").run();
+  }
   // The auto sign-out default moved from 15 to 10 minutes; update databases still on the old default (once).
   if (!db.prepare("SELECT 1 FROM settings WHERE key = 'm_timeout10'").get()) {
     db.prepare("UPDATE settings SET value = '10' WHERE key = 'inactivity_minutes' AND value = '15'").run();
@@ -190,9 +195,9 @@ function seed(db, { demo = true, log = console.log } = {}) {
   if (count > 0) return false;
   const addUser = db.prepare('INSERT INTO users (name, username, password_hash, role, created_at) VALUES (?,?,?,?,?)');
   tx(db, () => {
-    addUser.run('Kofi Mensah', 'admin', hashPassword(process.env.ADMIN_PASSWORD || 'admin123'), 'admin', now);
+    addUser.run('Dominic Danso', 'admin', hashPassword(process.env.ADMIN_PASSWORD || 'admin123'), 'admin', now);
     if (!demo) return;
-    addUser.run('Ama Owusu', 'ama', hashPassword('cashier123'), 'cashier', now);
+    addUser.run('Liberty Ifya', 'liberty', hashPassword('cashier123'), 'cashier', now);
     addUser.run('John Boateng', 'john', hashPassword('cashier123'), 'cashier', now);
     const addP = db.prepare(`INSERT INTO products (sku, product_name, category, unit, selling_price, quantity, minimum_stock, created_at, updated_at)
       VALUES (?,?,?,?,?,?,?,?,?)`);
@@ -206,7 +211,7 @@ function seed(db, { demo = true, log = console.log } = {}) {
       addPh.run(id, price * 100, now);
     });
   });
-  log(`Seeded admin account "admin"${demo ? ', demo cashiers "ama"/"john" and ' + SAMPLE_PRODUCTS.length + ' products' : ''}.`);
+  log(`Seeded admin account "admin"${demo ? ', demo cashiers "liberty"/"john" and ' + SAMPLE_PRODUCTS.length + ' products' : ''}.`);
   return true;
 }
 

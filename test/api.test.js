@@ -330,13 +330,13 @@ test('signed sessions: a sign-in on one server is accepted by another (Vercel ru
   const url = (s, p) => `http://127.0.0.1:${s.address().port}/api${p}`;
   const h = { 'X-Requested-With': 'cisms', 'Content-Type': 'application/json' };
   try {
-    const login = await fetch(url(A, '/auth/login'), { method: 'POST', headers: h, body: JSON.stringify({ username: 'ama', password: 'cashier123' }) });
+    const login = await fetch(url(A, '/auth/login'), { method: 'POST', headers: h, body: JSON.stringify({ username: 'liberty', password: 'cashier123' }) });
     assert.equal(login.status, 200);
     const cookie = login.headers.get('set-cookie').split(';')[0];
     assert.match(cookie, /^cisms_session=v1\./);
     const onB = await fetch(url(B, '/auth/me'), { headers: { ...h, Cookie: cookie } });
     assert.equal(onB.status, 200);
-    assert.equal((await onB.json()).user.username, 'ama');
+    assert.equal((await onB.json()).user.username, 'liberty');
     assert.equal((await fetch(url(C, '/auth/me'), { headers: { ...h, Cookie: cookie } })).status, 401, 'wrong secret is refused');
     const forged = cookie.replace(/\.[^.]+$/, '.AAAA');
     assert.equal((await fetch(url(B, '/auth/me'), { headers: { ...h, Cookie: forged } })).status, 401, 'tampered cookie is refused');
